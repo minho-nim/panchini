@@ -4,7 +4,7 @@
 
 - 혼자: 컴퓨터 3명의 주머니를 턴다
 - 친구랑: 한 폰으로 같이, 또는 방 번호로 각자 폰에서(방 서버를 올린 뒤)
-- 하러 가기: https://minho-nim.github.io/panchini/
+- 하러 가기: https://minho-nim.github.io/panohmino/ (저장소 이름을 panchini로 바꾸면 주소도 /panchini/)
 - 내 컴퓨터에서 열기: `npm start` 뒤 http://localhost:5188
 - 시험: `npm test` (물리와 모의 대국)
 - 기획과 숫자: [docs/game-design.md](docs/game-design.md)

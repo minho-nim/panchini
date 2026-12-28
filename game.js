@@ -127,7 +127,8 @@ Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, n
 const tex = c => { const t = new T3.CanvasTexture(c); t.encoding = T3.sRGBEncoding; t.anisotropy = 8; return t; };
 const mat = (color, o) => new T3.MeshStandardMaterial({ color: new T3.Color(color).convertSRGBToLinear(), roughness: .8, ...o });
 const mesh = (geo, m, x = 0, y = 0, z = 0, par = scene) => { const o = new T3.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; par.add(o); return o; };
-const deskTex = tex(desk()); deskTex.wrapS = deskTex.wrapT = T3.MirroredRepeatWrapping; deskTex.repeat.set(2.4, 2.4); deskTex.offset.set(.3, .3);
+const wood = desk(); document.documentElement.style.setProperty('--desk', `url(${wood.toDataURL('image/jpeg', .7)})`); // 조작판도 같은 책상
+const deskTex = tex(wood); deskTex.wrapS = deskTex.wrapT = T3.MirroredRepeatWrapping; deskTex.repeat.set(2.4, 2.4); deskTex.offset.set(.3, .3);
 const table = mesh(new T3.PlaneGeometry(170, 170), new T3.MeshStandardMaterial({ map: deskTex, roughness: .7 })); table.rotation.x = -Math.PI / 2; table.castShadow = false;
 { // 연필과 지우개
   const p = new T3.Group(); scene.add(p); p.position.set(16.5, .45, -3); p.rotation.y = .25; p.rotation.x = Math.PI / 2;
@@ -292,7 +293,7 @@ function count(id, a, b) { // 돈이 오르내리는 게 보이게
 function finish(r, amt, why, seized) { // seized: 선생님이 가져가서 상대가 못 땀
   const a = purse(0), b = purse(1), foe = rivalName().split(' ').pop(); purse(0, r * amt); if (!seized) purse(1, -r * amt); mode = 'over'; N.offer = null; $('hide').hidden = true; chips();
   if (solo()) { save.played++; if (r > 0) save.wins[save.book] = (save.wins[save.book] || 0) + 1; } store();
-  $('stamp').hidden = r <= 0; $('loot').innerHTML = r > 0 ? `<i style="background-image:url(${coinPic(G.coin, false)})"></i>`.repeat(Math.round(amt / G.coin)) : ''; // 딴 동전
+  $('loot').innerHTML = r > 0 ? `<i style="background-image:url(${coinPic(G.coin, false)})"></i>`.repeat(Math.round(amt / G.coin)) : ''; // 딴 동전
   const bust = purse(1) < 100, broke = purse(0) < 100;
   $('ot').textContent = r > 0 ? (why || (bust ? '다 털었다!' : duo() ? '내가 이겼다!' : `${won(amt)} 땄다!`)) : r < 0 ? why || (broke ? '빈털터리다' : duo() ? '친구가 이겼다!' : `${won(amt)} 잃었다`) : why || '비겼다';
   $('k2').textContent = foe; count('p0', a, purse(0)); count('p1', b, purse(1));
@@ -301,37 +302,41 @@ function finish(r, amt, why, seized) { // seized: 선생님이 가져가서 상�
   $('om').textContent = t.join('. '); if (r > 0) [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, .12, 'triangle', f, i * .1));
   againText(); $('over').hidden = false; $($('again').disabled ? 'back' : 'again').focus();
 }
-function againText() { const s = G.coin * G.n, poor = s > purse(0) || s > purse(1), wait = isNet() && (N.offer || !N.peer); $('again').disabled = poor || !!wait; $('again').textContent = poor ? '이 판돈으로는 돈이 모자라요' : !wait ? `${won(s)} 걸고 한 판 더` : N.offer ? '친구 대답 기다리는 중' : '친구가 없어요'; }
+function againText() { const s = G.coin * G.n, poor = s > purse(0) || s > purse(1), wait = isNet() && (N.offer || !N.peer); $('again').disabled = poor || !!wait; $('again').hidden = poor; $('back').className = poor ? 'go' : ''; $('back').textContent = poor ? '판돈 다시 정하기' : '다시 고르기'; $('again').textContent = !wait ? `${won(s)} 걸고 한 판 더` : N.offer ? '친구 대답 기다리는 중' : '친구가 없어요'; }
 function toSetup() { token++; mode = 'setup'; G = save; teach = null; $('hide').hidden = true; paint(); $('over').hidden = $('hud').hidden = true; $('setup').hidden = false; wob = null; swing = null; setBend(0); deal(P.layout(save.coin, save.n * 2, P.rng(3))); menu(); resize(); }
 
 /* ---------- 고르기 화면 ---------- */
-const OPT = { with: [['solo', '혼자'], ['pal', '친구랑']], way: [['duo', '한 폰으로 같이'], ['net', '각자 폰으로']], rival: P.RIVALS.map((r, i) => [i, r.name]), open: [[0, '덮어서'], [1, '펼쳐서']], rule: [['sweep', '싹쓸이'], ['take', '따먹기']], coin: [100, 500].map(v => [v, v + '원']), n: [1, 2, 3].map(v => [v, v + '개']) };
+const OPT = { with: [['solo', '혼자'], ['pal', '친구랑']], way: [['duo', '한 폰으로 같이'], ['net', '각자 폰으로']], rival: P.RIVALS.map((r, i) => [i, r.name]) };
+const STAKE = [[100, 1], [100, 2], [100, 3], [500, 1], [500, 2], [500, 3]]; // 거는 동전과 개수
 function menu() {
   let tip = ''; if (solo()) { if (save.wallet < 100) { save.wallet += 500; tip = '심부름값 500원을 받았어요. '; } save.rw = save.rw.map((v, i) => v < 100 ? P.RIVALS[i].purse : v); } // 다 털린 상대는 돈을 채워 온다
   else for (const k of duo() ? ['fw', 'fw2'] : ['fw']) if (save[k] < 100) { save[k] = 2000; tip = `${k === 'fw' ? '나는' : '친구는'} 용돈 2,000원을 새로 받았어요. `; if (isNet()) net.send({ t: 'money', money: save.fw }); }
   const lim = Math.min(purse(0), isNet() && !(N.peer && N.money >= 100) ? Infinity : purse(1)); while (save.coin * save.n > lim && (save.n > 1 || save.coin > 100)) { if (save.n > 1) save.n--; else save.coin = 100; } store(); const s = won(save.coin * save.n);
-  $('walletk').textContent = solo() ? '내 돈' : '친구랑 쓰는 내 돈'; $('wallet').textContent = won(purse(0));
-  for (const k in OPT) for (const i of document.querySelectorAll(`[name=${k}]`)) { i.checked = i.value === String(k === 'with' ? (solo() ? 'solo' : 'pal') : save[k]); if (k === 'coin') i.disabled = +i.value > lim; if (k === 'n') i.disabled = i.value * save.coin > lim; if (k === 'rival') i.nextElementSibling.lastElementChild.textContent = won(save.rw[i.value]); }
-  $('f-rival').hidden = !solo(); $('f-way').hidden = solo(); $('f-room').hidden = !isNet(); $('waytip').textContent = duo() ? `한 방씩 폰을 넘겨요. 친구 돈 ${won(save.fw2)}` : '방 번호로 만나 각자 폰에서 쳐요';
-  $('bettip').textContent = `${tip}${s}씩 걸어요. 이기면 ${s}을 따요`; roomView();
-  for (const i of document.querySelectorAll('[name=book]')) i.checked = i.value === look;
+  $('walletk').textContent = duo() ? '나 ' : '내 돈 '; $('wallet').textContent = won(purse(0)) + (duo() ? `, 친구 ${won(save.fw2)}` : '');
+  for (const k in OPT) for (const i of document.querySelectorAll(`[name=${k}]`)) { i.checked = i.value === String(k === 'with' ? (solo() ? 'solo' : 'pal') : save[k]); if (k === 'rival') i.nextElementSibling.lastElementChild.textContent = won(save.rw[i.value]); }
+  $('f-rival').hidden = !solo(); $('f-way').hidden = solo(); $('f-room').hidden = !isNet(); roomView();
+  const at = STAKE.findIndex(v => v[0] === save.coin && v[1] === save.n); $('less').disabled = at < 1; $('more').disabled = at > 4 || STAKE[at + 1][0] * STAKE[at + 1][1] > lim;
+  $('stake').textContent = s; $('stack').innerHTML = `<i style="background-image:url(${coinPic(save.coin, false)})"></i>`.repeat(save.n);
   const b = P.BOOKS.find(k => k.id === look), has = save.own.includes(look), w = Math.round((save.wear[look] || 0) * 100);
-  $('booktip').textContent = b.tip; const mark = (t, v) => `<div><dt>${t}</dt><dd>${'가양미우수'[Math.max(0, Math.min(4, Math.floor(v * 5)))]}</dd></div>`; // 옛날 성적표처럼
-  $('stats').innerHTML = mark('튀는 힘', (b.el * (1 - P.WEAR.loss * w / 100) - .55) / .65) + mark('울림', b.fall / 15) + mark('책 상태', 1 - w / 100);
-  const pick = k => OPT[k].find(o => String(o[0]) === String(save[k]))[1]; $('sum').textContent = `${pick('rule')}, ${pick('open')}`; $('fix').hidden = !solo() || !has || w < 10; $('fix').disabled = save.wallet < P.WEAR.fix; $('fix').textContent = `테이프로 고치기 ${won(P.WEAR.fix)}`;
-  if (!solo() && !has) { $('start').textContent = '이 책은 혼자 하기에서 살 수 있어요'; $('start').disabled = true; } else if (isNet()) { $('start').disabled = !N.peer || N.money < 100 || !!N.offer; $('start').textContent = !N.on ? '방에 들어가면 시작해요' : !N.peer ? '친구를 기다리는 중' : N.offer ? '친구 대답 기다리는 중' : `${s} 걸자고 하기`; }
-  else { $('start').textContent = has ? `${s} 걸고 시작` : save.wallet >= b.price ? `${b.name} 사기 ${won(b.price)}` : `${won(b.price - save.wallet)} 더 모으면 살 수 있어요`; $('start').disabled = !has && save.wallet < b.price; }
-  $('opentip').textContent = save.open ? '넓어서 잘 안 떨어져요. 가운데 골 너머로는 힘이 약하게 가요' : '기본 판치기예요. 표지가 잘 튀어요'; $('ruletip').textContent = save.rule === 'sweep' ? '동전을 모두 숫자 면으로 만든 사람이 판돈을 다 가져가요' : '내가 넘긴 동전은 바로 내 것, 많이 딴 쪽이 이겨요';
+  $('booktip').textContent = b.tip; $('price').hidden = has; $('price').textContent = won(b.price);
+  $('fix').hidden = !solo() || !has || w < 10; $('fix').disabled = save.wallet < P.WEAR.fix; $('fix').textContent = `낡았다. 테이프 ${won(P.WEAR.fix)}`;
+  $('rule').textContent = save.rule === 'sweep' ? '싹쓸이' : '따먹기'; $('open').textContent = save.open ? '책 펼침' : '책 덮음'; $('ruletip').textContent = tip || (save.rule === 'sweep' ? '다 뒤집은 사람이 전부 가져감' : '내가 뒤집은 건 내 것');
+  if (!solo() && !has) { $('start').textContent = '혼자 할 때 살 수 있어요'; $('start').disabled = true; } else if (isNet()) { $('start').disabled = !N.peer || N.money < 100 || !!N.offer; $('start').textContent = !N.on ? '방에 들어가면 시작해요' : !N.peer ? '친구를 기다리는 중' : N.offer ? '친구 대답 기다리는 중' : `${s} 걸자고 하기`; }
+  else { $('start').textContent = has ? `${s} 걸고 시작` : save.wallet >= b.price ? `${b.name} 사기 ${won(b.price)}` : `${won(b.price - save.wallet)} 모자라요`; $('start').disabled = !has && save.wallet < b.price; }
 }
 $('title').textContent = NAME;
-$('more').addEventListener('toggle', () => { if ($('more').open) $('more').scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' }); });
-document.querySelector('.books').innerHTML = P.BOOKS.map(b => `<label><input type="radio" name="book" value="${b.id}" aria-label="${b.name}"><span></span><em></em></label>`).join('');
 document.querySelector('.hands').innerHTML = Object.entries(P.HANDS).map(([k, h]) => `<label><input type="radio" name="hand" value="${k}"><span>${h.name}</span></label>`).join('');
 document.querySelector('.hands').addEventListener('change', e => { hand = save.hand = e.target.value; store(); showBand(); });
 let look = save.book; // 구경 중인 책(아직 안 산 책일 수 있음)
-for (const k in OPT) document.querySelector(`#f-${k} .seg`).innerHTML = OPT[k].map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"><span>${k === 'rival' ? `<b>${t}</b><small></small>` : t}</span></label>`).join('');
-function paint() { P.BOOKS.forEach((b, i) => { covers[b.id] = cover(b); document.querySelectorAll('.books span')[i].replaceChildren(covers[b.id]); const L = document.querySelectorAll('.books label')[i], has = save.own.includes(b.id); L.classList.toggle('lock', !has); L.querySelector('em').textContent = has ? (b.plain ? '수능' : b.name.slice(-2)) : won(b.price); }); setBook(mode === 'setup' ? look : G.book); }
-$('setup').addEventListener('change', e => { const k = e.target.name, v = e.target.value; if (k === 'book') { look = v; if (save.own.includes(v)) save.book = v; } else if (k === 'with') save.mode = v === 'solo' ? 'solo' : save.way; else if (k === 'way') save.mode = save.way = v; else if (k === 'rule' || k in OPT) save[k] = k === 'rule' ? v : +v; else return; if (k === 'book' || k === 'open') setBook(look); store(); menu(); deal(P.layout(save.coin, save.n * 2, P.rng(3))); resize(); });
+for (const k in OPT) $('f-' + k).innerHTML = OPT[k].map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"><span>${k === 'rival' ? `<b>${t}</b><small></small>` : t}</span></label>`).join('');
+function paint() { for (const b of P.BOOKS) covers[b.id] = cover(b); setBook(mode === 'setup' ? look : G.book); }
+function redo(k) { if (k === 'book' || k === 'open') setBook(look); store(); menu(); deal(P.layout(save.coin, save.n * 2, P.rng(3))); resize(); }
+$('setup').addEventListener('change', e => { const k = e.target.name, v = e.target.value; if (k === 'with') save.mode = v === 'solo' ? 'solo' : save.way; else if (k === 'way') save.mode = save.way = v; else if (k === 'rival') save.rival = +v; else return; redo(k); });
+function flip(d) { const n = P.BOOKS.length; look = P.BOOKS[(P.BOOKS.findIndex(b => b.id === look) + d + n) % n].id; if (save.own.includes(look)) save.book = look; wake(); tone(900, .05, .05, 'triangle', 300); redo('book'); if (!quiet()) wob = { x: d * 6, z: 0, a: .5 }; }
+$('prev').onclick = () => flip(-1); $('next').onclick = () => flip(1);
+function stake(d) { const at = STAKE.findIndex(v => v[0] === save.coin && v[1] === save.n) + d; if (!STAKE[at]) return; [save.coin, save.n] = STAKE[at]; wake(); tone(d > 0 ? 4200 : 3400, .14, .06); redo('coin'); }
+$('less').onclick = () => stake(-1); $('more').onclick = () => stake(1);
+$('rule').onclick = () => { save.rule = save.rule === 'sweep' ? 'take' : 'sweep'; redo('rule'); }; $('open').onclick = () => { save.open = 1 - save.open; redo('open'); };
 $('start').onclick = () => {
   if (save.own.includes(look)) return isNet() ? offer({ book: save.book, open: save.open, rule: save.rule, coin: save.coin, n: save.n, wear: save.wear[save.book] || 0 }) : newMatch();
   const b = P.BOOKS.find(k => k.id === look); if (save.wallet < b.price) return;
@@ -400,9 +405,9 @@ $('o-sound').onchange = e => { save.mute = !e.target.checked; store(); }; $('o-s
 const ray = new T3.Raycaster(), pt = new T3.Vector2(), plane = new T3.Plane(new T3.Vector3(0, 1, 0), 0), hitp = new T3.Vector3(); let drag = false;
 function setAim(x, z) { aim.x = P.clamp(x, book.w / 2 - 1); aim.z = P.clamp(z, book.d / 2 - 1); }
 function point(e) { pt.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(pt, cam); plane.constant = -topY; if (ray.ray.intersectPlane(plane, hitp)) { aimed = true; setAim(hitp.x, hitp.z); showBand(); } }
-$('view').addEventListener('pointerdown', e => { if (mode !== 'aim') return; drag = true; $('view').setPointerCapture(e.pointerId); point(e); });
+let swipe = null; $('view').addEventListener('pointerdown', e => { if (mode === 'setup') swipe = e.clientX; if (mode !== 'aim') return; drag = true; $('view').setPointerCapture(e.pointerId); point(e); });
 $('view').addEventListener('pointermove', e => { if (drag && mode === 'aim') point(e); });
-for (const n of ['pointerup', 'pointercancel']) $('view').addEventListener(n, () => drag = false);
+for (const n of ['pointerup', 'pointercancel']) $('view').addEventListener(n, e => { drag = false; if (mode === 'setup' && swipe !== null && n === 'pointerup' && Math.abs(e.clientX - swipe) > 36) flip(e.clientX < swipe ? 1 : -1); swipe = null; });
 $('bend').addEventListener('input', () => { if (mode === 'aim') { setBend($('bend').value / 100); showBand(); } });
 const gauge = () => { const t = ((performance.now() - charge0) / 1100) % 2; return t < 1 ? t : 2 - t; };
 function down() { if (mode !== 'aim') return; wake(); mode = 'charge'; charge0 = performance.now(); hud(); }
@@ -425,8 +430,8 @@ function resize() {
   const W = innerWidth, H = innerHeight; ren.setSize(W, H, false);
   const r = id => { const b = $(id).getBoundingClientRect(); return b; };
   let x0 = 0, y0 = 0, x1 = W, y1 = H; // 책이 보여야 하는 빈자리
-  if (!$('setup').hidden) { const b = r('setup'); if (b.width < W * .9) x0 = b.right; else y1 = b.top; }
-  else { y0 = document.querySelector('.top').getBoundingClientRect().bottom; const c = document.querySelector('.ctl').getBoundingClientRect(); if (c.left > W * .45) x1 = c.left; else y1 = c.top - 28; } // 28: 조작판 위에 붙는 안내 테이프
+  if (!$('setup').hidden) { const b = document.querySelector('.low').getBoundingClientRect(); if (b.width < W * .9) x0 = b.right; else { y0 = document.querySelector('#setup header').getBoundingClientRect().bottom; y1 = b.top; } const S = $('setup').style; S.setProperty('--x0', x0 + 'px'); S.setProperty('--y', (y0 + y1) / 2 + 'px'); }
+  else { y0 = document.querySelector('.top').getBoundingClientRect().bottom; const c = document.querySelector('.ctl').getBoundingClientRect(); if (c.left > W * .45) x1 = c.left; else y1 = c.top - 28; } // 28: 조작판 위 안내 글씨
   const w = Math.max(80, x1 - x0), h = Math.max(80, y1 - y0); cam.aspect = W / H;
   const t = Math.tan(cam.fov * Math.PI / 360), need = Math.max((book.d * .88 + 5) / 2 / (t * h / H), (book.w + 4) / 2 / (t * cam.aspect * w / W) + 5);
   camAt.set(0, .86, .51).normalize().multiplyScalar(need); cam.position.copy(camAt); cam.lookAt(0, 0, 0);

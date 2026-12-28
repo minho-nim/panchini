@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <title>판치니</title>
 <meta name="description" content="교과서를 손바닥으로 쳐서 동전을 넘기는 판치기 게임">
-<meta name="theme-color" content="#b87b45">
+<meta name="theme-color" content="#3a2012">
 <meta property="og:type" content="website">
 <meta property="og:title" content="판치니">
 <meta property="og:description" content="교과서를 손바닥으로 쳐서 동전을 넘기는 판치기 게임">
-<meta property="og:image" content="https://minho-nim.github.io/panchini/img/og.png">
+<meta property="og:image" content="https://minho-nim.github.io/panohmino/img/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/icon-192.png">
 <link rel="apple-touch-icon" href="img/icon-192.png">
@@ -21,24 +21,22 @@
 <canvas id="view" tabindex="0" aria-label="교과서와 동전이 놓인 책상. 책을 눌러 칠 자리를 정해요"></canvas>
 
 <section id="setup" aria-label="판 고르기">
-  <header><h1 id="title"></h1><p><span id="walletk"></span> <b id="wallet"></b></p></header>
-  <div class="opts">
-    <fieldset id="f-with"><legend>누구랑</legend><div class="seg"></div></fieldset>
-    <fieldset id="f-rival"><legend>상대</legend><div class="seg"></div></fieldset>
-    <fieldset id="f-way"><legend>방법</legend><div class="seg"></div><p id="waytip"></p></fieldset>
-    <fieldset id="f-room"><legend>방</legend>
-      <div id="door"><button id="mk">방 만들기</button><form id="enter"><input id="code" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="off" placeholder="번호 5자리" aria-label="방 번호 5자리"><button>들어가기</button></form></div>
+  <header><h1 id="title"></h1><p><span id="walletk"></span><b id="wallet"></b></p></header>
+  <button id="prev" class="flip" aria-label="앞 교과서"></button><button id="next" class="flip" aria-label="다음 교과서"></button>
+  <div class="low">
+    <p id="book"><b id="price" hidden></b><span id="booktip" aria-live="polite"></span><button id="fix" hidden></button></p>
+    <div id="f-with" class="seg tabs" role="radiogroup" aria-label="누구랑"></div>
+    <div id="f-rival" class="seg" role="radiogroup" aria-label="상대"></div>
+    <div id="f-way" class="seg" role="radiogroup" aria-label="방법"></div>
+    <div id="f-room">
+      <div id="door"><button id="mk">방 만들기</button><form id="enter"><input id="code" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="off" placeholder="방 번호" aria-label="방 번호 5자리"><button>들어가기</button></form></div>
       <div id="inroom" hidden><b id="roomno"></b><button id="share">링크 보내기</button><button id="leave">나가기</button></div>
-      <p id="roomtip" aria-live="polite"></p></fieldset>
-    <fieldset id="f-bet"><legend>판돈</legend><div id="f-coin"><div class="seg" role="radiogroup" aria-label="거는 동전"></div></div><div id="f-n"><div class="seg" role="radiogroup" aria-label="거는 개수"></div></div><p id="bettip"></p></fieldset>
-    <fieldset id="f-book"><legend>교과서</legend><div class="books"></div>
-      <p id="booktip"></p><dl id="stats"></dl><button id="fix" hidden></button></fieldset>
-    <details id="more"><summary><b>규칙</b><span id="sum"></span></summary>
-      <fieldset id="f-rule"><legend>따는 법</legend><div class="seg"></div><p id="ruletip"></p></fieldset>
-      <fieldset id="f-open"><legend>책 놓기</legend><div class="seg"></div><p id="opentip"></p></fieldset>
-    </details>
+      <p id="roomtip" aria-live="polite"></p>
+    </div>
+    <div id="bet"><button id="less" aria-label="덜 걸기"></button><p aria-live="polite"><span id="stack" aria-hidden="true"></span><b id="stake"></b></p><button id="more" aria-label="더 걸기"></button></div>
+    <div id="rules"><button id="rule"></button><button id="open"></button><p id="ruletip"></p></div>
+    <button id="start" class="go"></button>
   </div>
-  <footer><button id="start" class="go">판 벌이기</button></footer>
 </section>
 
 <section id="hud" hidden aria-label="경기">
@@ -58,7 +56,7 @@
 
 <button id="hide" class="go" hidden><i id="hidet"></i><span>선생님이다! 책 숨기기</span></button>
 <div id="shout" aria-live="assertive"></div>
-<section id="over" hidden role="dialog" aria-labelledby="ot"><i id="stamp" aria-hidden="true">참<br>잘했어요</i><h2 id="ot"></h2><div id="loot" aria-hidden="true"></div><p id="pay"><span>내 돈 <b id="p0"></b></span><span><i id="k2"></i> <b id="p1"></b></span></p><p id="om"></p><button id="again" class="go">한 판 더</button><button id="back">다시 고르기</button></section>
+<section id="over" hidden role="dialog" aria-labelledby="ot"><h2 id="ot"></h2><div id="loot" aria-hidden="true"></div><p id="pay"><span>내 돈 <b id="p0"></b></span><span><i id="k2"></i> <b id="p1"></b></span></p><p id="om"></p><button id="again" class="go">한 판 더</button><button id="back">다시 고르기</button></section>
 <dialog id="menu" aria-labelledby="mt">
   <h2 id="mt">잠깐 멈춤</h2>
   <label class="sw"><input type="checkbox" id="o-sound"><span>소리</span></label>
