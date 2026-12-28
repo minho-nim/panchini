@@ -43,6 +43,11 @@ dl{margin:0;display:flex;gap:16px;padding:4px 0}
 dl div{display:flex;gap:6px;align-items:baseline}
 dt{font-size:14px;color:var(--soft)}dd{margin:0;font:28px/1 var(--pen);color:var(--red)}
 #fix{padding-left:0}
+/* 방 번호 */
+#door,#inroom,#enter{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#mk,#share{padding-left:0}
+#code{width:132px;height:44px;border:0;border-bottom:2px solid var(--ink);background:none;color:var(--ink);font:28px/1 var(--pen);border-radius:0;padding:0 4px;outline-offset:2px;-webkit-user-select:text;user-select:text}#code::placeholder{color:var(--soft);font-size:21px}
+#roomno{font:40px/1 var(--sign);letter-spacing:.04em;margin-right:8px;-webkit-user-select:text;user-select:text}
+#f-rival .seg span{padding-block:8px}#f-rival b{font:inherit}.seg small{font:15px/1.2 "Gowun Dodum",sans-serif;color:var(--soft)}
 .seg{display:flex;gap:4px}
 .seg label{flex:1 1 auto;position:relative;cursor:pointer}
 .seg span{display:grid;place-items:center;min-height:44px;font:25px/1 var(--pen);padding:2px 8px;white-space:nowrap;color:var(--soft)}
@@ -65,6 +70,9 @@ details[open] summary{border-bottom:1px solid var(--line)}details[open] summary:
 #pot{font:21px/1 var(--pen);white-space:nowrap}
 /* 동전이 많으면 겹쳐 쌓아 쪽지 크기를 지킨다 */
 #chips,#loot{display:flex}
+#note{display:grid;grid-template-columns:auto auto;justify-content:start;row-gap:6px}#money,#pay{display:flex;gap:4px 16px;flex-wrap:wrap;font:21px/1 var(--pen)}#note #money{grid-column:1/-1;display:flex;gap:16px}#money i,#pay i{font-style:normal}#money b,#pay b{font:19px/1 var(--sign)}
+#over #pay{margin:12px 0 0;font-size:25px}#pay b{font-size:26px}#over #om:empty{display:none}
+#chips.lots i{width:26px;height:26px}#chips .up{box-shadow:0 0 0 3px var(--sel),0 1px 2px #0006}
 #chips{gap:4px}#chips.many{gap:0}#chips.many i+i{margin-left:-6px}
 #chips i,#loot i{width:36px;height:36px;flex:none;border-radius:50%;background-size:cover;box-shadow:0 1px 2px #0006}
 #pause{background:var(--paper);box-shadow:2px 3px 5px #3a1d0855;transform:rotate(1.5deg);text-decoration:none;padding:4px 14px}
@@ -114,6 +122,7 @@ h2{font:46px/1.05 var(--sign);margin:0}
 dialog{width:min(420px,calc(100% - 32px));overflow:visible}
 dialog::backdrop{background:#2a120077}
 dialog ul{margin:16px 0;padding-left:20px;font-size:15px}
+#ask p{margin:12px 0 20px;font:25px/1.25 var(--pen)}#ask #nope{display:block;margin:8px auto 0}
 dialog #quit{display:block;margin:8px auto 0}
 .sw{display:flex;justify-content:space-between;align-items:center;flex-direction:row-reverse;min-height:48px;border-bottom:1px solid var(--line);cursor:pointer;font:25px/1 var(--pen)}
 .sw input{-webkit-appearance:none;appearance:none;width:26px;height:26px;margin:0;border:2px solid var(--ink);cursor:pointer;position:relative}
@@ -129,7 +138,7 @@ dialog #quit{display:block;margin:8px auto 0}
  legend,summary b{width:72px;font-size:16px;padding-right:8px}fieldset{padding:4px 12px 4px 84px}legend{top:4px}summary{padding:0 14px 0 84px;font-size:22px}
  .books{display:flex;overflow-x:auto;gap:12px;margin-right:-12px;padding:8px 12px 4px 0;scroll-snap-type:x proximity;scrollbar-width:none}
  .books label{flex:0 0 74px;scroll-snap-align:center}
- .seg{gap:0}.seg span{padding:2px 6px;font-size:23px}#f-rival .seg{flex-wrap:wrap}
+ .seg{gap:0}.seg span{padding:2px 6px;font-size:23px}
  #setup footer{padding:8px 16px calc(12px + env(safe-area-inset-bottom))}
  #note{gap:12px;padding:8px 12px}#chips i{width:32px;height:32px}#chips.many i+i{margin-left:-8px}.top{gap:8px;padding-inline:12px}
 }

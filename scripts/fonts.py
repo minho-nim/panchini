@@ -1,7 +1,7 @@
 # 게임에 쓰인 글자만 남긴 글꼴을 만든다. 문구를 바꾸면 다시 실행: python3 scripts/fonts.py <원본 woff2 폴더>
 # 원본: npm의 @fontsource/{do-hyeon,nanum-pen-script,gowun-dodum} (모두 SIL OFL 1.1). 필요: pip install fonttools brotli
 import glob, sys, subprocess
-used = set(''.join(open(f, encoding='utf-8').read() for f in ('index.html', 'game.js', 'sim.js', 'style.css')))
+used = set(''.join(open(f, encoding='utf-8').read() for f in ('index.html', 'game.js', 'sim.js', 'net.js', 'style.css')))
 text = ''.join(sorted(c for c in used if ord(c) > 126 and c.isprintable())) + ''.join(map(chr, range(32, 127)))
 open('fonts/chars.txt', 'w', encoding='utf-8').write(text)
 for name, out in (('do-hyeon', 'dohyeon'), ('nanum-pen-script', 'nanumpen'), ('gowun-dodum', 'gowundodum')):

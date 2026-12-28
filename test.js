@@ -1,7 +1,7 @@
 // node test.js — 물리와 모의 대국 확인
 require('./sim.js'); const P = globalThis.Pan, assert = require('assert');
 { // 화면 문구가 넣어 둔 글꼴에 다 있는지(없으면 scripts/fonts.py 다시 실행)
-  const fs = require('fs'), has = new Set(fs.readFileSync('fonts/chars.txt', 'utf8')), miss = new Set([...['index.html', 'game.js', 'sim.js', 'style.css'].map(f => fs.readFileSync(f, 'utf8')).join('')].filter(c => c > '~' && !has.has(c)));
+  const fs = require('fs'), has = new Set(fs.readFileSync('fonts/chars.txt', 'utf8')), miss = new Set([...['index.html', 'game.js', 'sim.js', 'net.js', 'style.css'].map(f => fs.readFileSync(f, 'utf8')).join('')].filter(c => c > '~' && !has.has(c)));
   assert(!miss.size, '글꼴에 없는 글자: ' + [...miss].join(''));
 }
 const R = P.rng(7), pct = (a, b) => (100 * a / b).toFixed(0) + '%';

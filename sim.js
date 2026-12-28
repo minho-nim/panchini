@@ -187,10 +187,10 @@
     after.forEach((c, i) => { if (!foul && rule === 'take' && isBack(c) && !isBack(before[i])) won.push(i); });
     return { foul, won, sweep: !foul && rule === 'sweep' && after.every(isBack) };
   }
-  const RIVALS = [
-    { id: 'jjak', name: '짝꿍', say: '한 판만 하자!', tries: 5, pw: 0.17, aim: 1.7 },
-    { id: 'ban', name: '반장', say: '쉬는 시간 5분 남았어.', tries: 16, pw: 0.1, aim: 1.0 },
-    { id: 'jjang', name: '뒷자리 고수', say: '…동전 꺼내.', tries: 50, pw: 0.045, aim: 0.45 }
+  const RIVALS = [ // purse: 처음 주머니 돈(추정). 다 털면 다시 채워 온다
+    { id: 'jjak', name: '짝꿍', say: '한 판만 하자!', tries: 5, pw: 0.17, aim: 1.7, purse: 2000 },
+    { id: 'ban', name: '반장', say: '쉬는 시간 5분 남았어.', tries: 16, pw: 0.1, aim: 1.0, purse: 6000 },
+    { id: 'jjang', name: '뒷자리 고수', say: '…동전 꺼내.', tries: 50, pw: 0.045, aim: 0.45, purse: 10000 }
   ];
   function score(coins, book, shot, rule, rand) {
     const out = run(coins, book, shot, rand, 1 / 160), r = judge(coins, out, rule);
