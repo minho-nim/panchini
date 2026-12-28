@@ -5,23 +5,22 @@
 <title>파노미노</title>
 <meta name="claude:search" content="파노미노(Panohmino)는 교과서를 손바닥으로 쳐서 동전을 뒤집는 3D 판치기 게임이다. 교과서와 상대를 고르고, 책을 구부리고, 칠 자리와 힘을 정해 동전을 딴다. 나무 책상 위 교과서를 내려다보는 화면이다. Korean coin flipping schoolyard game, panchigi.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="교과서와 동전이 놓인 책상. 책을 눌러 칠 자리를 정해요"></canvas>
 
 <section id="setup" aria-label="판 고르기">
-  <header><h1 id="title"></h1><p>책을 치고, 동전을 넘기고, 다 따 가세요.</p><b id="wallet"></b></header>
+  <header><h1 id="title"></h1><p>주머니에 <b id="wallet"></b></p></header>
   <div class="opts">
     <fieldset id="f-book"><legend>교과서</legend><div class="books"></div>
-      <div class="info"><p id="booktip"></p><dl id="stats"></dl></div><button id="fix" hidden></button></fieldset>
+      <p id="booktip"></p><dl id="stats"></dl><button id="fix" hidden></button></fieldset>
     <fieldset id="f-rival"><legend>상대</legend><div class="seg"></div></fieldset>
     <details id="more"><summary><b>규칙</b><span id="sum"></span></summary>
       <fieldset id="f-rule"><legend>따는 법</legend><div class="seg"></div><p id="ruletip"></p></fieldset>
       <fieldset id="f-open"><legend>책 놓기</legend><div class="seg"></div><p id="opentip"></p></fieldset>
       <fieldset id="f-coin"><legend>거는 동전</legend><div class="seg"></div></fieldset>
-      <fieldset id="f-n"><legend>한 사람이 거는 개수</legend><div class="seg"></div></fieldset>
+      <fieldset id="f-n"><legend>한 사람당</legend><div class="seg"></div></fieldset>
     </details>
   </div>
   <footer><button id="start" class="go">판 벌이기</button></footer>
@@ -29,13 +28,12 @@
 
 <section id="hud" hidden aria-label="경기">
   <div class="top">
-    <div id="turn"></div>
-    <div id="goal"><div id="chips" role="img"></div><span id="pot"></span></div>
+    <div id="note"><div id="turn"></div><div id="goal"><div id="chips" role="img"></div><span id="pot"></span></div></div>
     <button id="pause">메뉴</button>
   </div>
   <p id="hint" aria-live="polite"></p>
   <div class="ctl">
-    <label for="bend"><span>오목하게<small>모인다</small></span><b id="bendv">책 구부리기</b><span>볼록하게<small>세게 튄다</small></span></label>
+    <label for="bend"><span>오목하게<small>모임</small></span><b id="bendv">책 구부리기</b><span>볼록하게<small>세게 튐</small></span></label>
     <input id="bend" type="range" min="-100" max="100" value="0" step="5">
     <div class="hands seg" role="radiogroup" aria-label="손 모양"></div>
     <div id="gauge" aria-hidden="true"><u id="band" hidden></u><i id="fill"></i><em id="last" hidden></em></div>
@@ -45,7 +43,7 @@
 
 <button id="hide" class="go" hidden><i id="hidet"></i><span>선생님이다! 책 숨기기</span></button>
 <div id="shout" aria-live="assertive"></div>
-<section id="over" hidden role="dialog" aria-labelledby="ot"><h2 id="ot"></h2><p id="om"></p><button id="again" class="go">한 판 더</button><button id="back">다시 고르기</button></section>
+<section id="over" hidden role="dialog" aria-labelledby="ot"><i id="stamp" aria-hidden="true">참<br>잘했어요</i><h2 id="ot"></h2><p id="om"></p><button id="again" class="go">한 판 더</button><button id="back">다시 고르기</button></section>
 <dialog id="menu" aria-labelledby="mt">
   <h2 id="mt">잠깐 멈춤</h2>
   <label class="sw"><input type="checkbox" id="o-sound"><span>소리</span></label>

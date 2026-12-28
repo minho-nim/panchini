@@ -13,3 +13,4 @@
 | `game.js` | 3D 화면, 조작, 소리, 차례 진행 |
 | `index.html`, `style.css` | 고르기 화면과 점수판 |
 | `vendor/` | Three.js r128 (MIT) |
+| `fonts/`, `scripts/fonts.py` | 쓰는 글자만 남긴 글꼴(SIL OFL 1.1)과 만드는 스크립트 |

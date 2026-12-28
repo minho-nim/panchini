@@ -1,5 +1,9 @@
 // node test.js — 물리와 모의 대국 확인
 require('./sim.js'); const P = globalThis.Pan, assert = require('assert');
+{ // 화면 문구가 넣어 둔 글꼴에 다 있는지(없으면 scripts/fonts.py 다시 실행)
+  const fs = require('fs'), has = new Set(fs.readFileSync('fonts/chars.txt', 'utf8')), miss = new Set([...['index.html', 'game.js', 'sim.js', 'style.css'].map(f => fs.readFileSync(f, 'utf8')).join('')].filter(c => c > '~' && !has.has(c)));
+  assert(!miss.size, '글꼴에 없는 글자: ' + [...miss].join(''));
+}
 const R = P.rng(7), pct = (a, b) => (100 * a / b).toFixed(0) + '%';
 // 1. 힘에 따라 넘어가는 비율: 너무 약하면 안 넘어가고, 가운데 힘이 가장 좋다
 const rate = (book, power, gap, bend = 0) => { let f = 0, o = 0; for (let i = 0; i < 200; i++) { const r = P.run([P.makeCoin(100, 0, 0)], book, { x: -(P.HANDS.palm.rx + gap), z: 0, power, bend }, R)[0]; if (r.off) o++; else if (P.isBack(r)) f++; } return [f / 200, o / 200]; };
@@ -30,7 +34,7 @@ function match(book, rule, n, lv, first) {
   return { who: -1, turn: 200 };
 }
 for (const rule of ['sweep', 'take']) for (const n of [1, 2, 3]) {
-  const row = [[0, 1], [1, 2], [0, 2]].map(lv => { let w = 0, d = 0, t = 0, mx = 0; const N = 60; for (let i = 0; i < N; i++) { const r = match(P.prep(P.BOOKS[i % 6].id, i % 4 === 3, i % 5 / 4), rule, n, lv, i & 1); if (r.who === 1) w++; if (r.who < 0) d++; t += r.turn; mx = Math.max(mx, r.turn); } assert(mx < 200, '끝나지 않는 판'); return `${lv.join('대')} 고수승 ${pct(w, N - d)}(비김 ${d}) 평균 ${(t / N).toFixed(1)}차례 최대 ${mx}`; });
+  const row = [[0, 1], [1, 2], [0, 2]].map(lv => { let w = 0, d = 0, t = 0, mx = 0; const N = 60; for (let i = 0; i < N; i++) { const r = match(P.prep(P.BOOKS[i % 7].id, i % 4 === 3, i % 5 / 4), rule, n, lv, i & 1); if (r.who === 1) w++; if (r.who < 0) d++; t += r.turn; mx = Math.max(mx, r.turn); } assert(mx < 200, '끝나지 않는 판'); return `${lv.join('대')} 고수승 ${pct(w, N - d)}(비김 ${d}) 평균 ${(t / N).toFixed(1)}차례 최대 ${mx}`; });
   console.log(rule, '각', n, '개 |', row.join(' | '));
 }
 console.log('통과');

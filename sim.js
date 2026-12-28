@@ -15,7 +15,8 @@
     { id: 'atlas', name: '사회과부도', w: 22, d: 29, h: 1.1, el: 0.92, fall: 15, price: 3000, prank: '사회과분노', tip: '넓고 멀리까지 울려요' },
     { id: 'music', name: '음악', w: 18.2, d: 23, h: 0.9, el: 1.2, fall: 9, price: 800, prank: '으악', tip: '얇아서 잘 튀고, 잘 떨어져요' },
     { id: 'pe', name: '체육', w: 18.8, d: 25.7, h: 1.2, el: 1.08, fall: 12, price: 2000, prank: '제육볶음', tip: '잘 튀고 멀리 울려요. 여러 개를 한 번에' },
-    { id: 'dict', name: '영어사전', w: 15, d: 21, h: 4.4, el: 0.85, fall: 4.5, price: 2500, prank: '졸음사전', tip: '작고 두꺼운 고수용. 떨어뜨리기 쉬워요' }
+    { id: 'dict', name: '영어사전', w: 15, d: 21, h: 4.4, el: 0.85, fall: 4.5, price: 2500, prank: '졸음사전', tip: '작고 두꺼운 고수용. 떨어뜨리기 쉬워요' },
+    { id: 'sat', name: '수능 문제지', w: 21, d: 29, h: 0.5, el: 0.86, fall: 14, price: 1500, plain: true, prank: '찍신강림', tip: '넓고 얇은 종이 뭉치. 약하지만 멀리 울려요' }
   ];
   // 손 모양: rx·rz 덮는 넓이, pow 세기, fall 울리는 넓이
   const HANDS = {
@@ -32,7 +33,7 @@
     b.el *= 1 - WEAR.loss * (wear || 0); return b;
   }
   const COINS = {
-    10: { r: 0.9, m: 1.2 }, 50: { r: 1.08, m: 4.2 }, 100: { r: 1.2, m: 5.4 }, 500: { r: 1.325, m: 7.7 }
+    100: { r: 1.2, m: 5.4 }, 500: { r: 1.325, m: 7.7 }
   };
   const T = 0.18; // 동전 두께
 
