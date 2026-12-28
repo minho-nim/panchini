@@ -410,16 +410,16 @@ $('pause').onclick = openMenu; $('resume').onclick = () => $('menu').close(); $(
 $('quit').onclick = () => { if (!quitArm) { quitArm = true; $('quit').textContent = '정말 기권할까요? 건 돈을 잃어요'; return; } $('menu').close(); token++; swing = null; teach = null; $('hide').hidden = true; if (isNet()) { if (!N.peer) return finish(0, 0, '판을 접었다'); net.send({ t: 'quit' }); } const w = duo() ? who : 0; finish(w ? 1 : -1, left(w), w ? '친구가 기권했다' : '기권했다'); };
 
 /* ---------- 숙제: 돈이 떨어지면 상대 숙제를 대신 해 준다 ---------- */
-const HW = { list: [], at: 0, got: 0, kind: '', shown: false, t0: 0, ms: 0, keys: 0 }, plain = t => t.normalize('NFC').trim().replace(/\s+/g, ' ');
+const HW = { list: [], pay: 0, at: 0, got: 0, kind: '', shown: false, t0: 0, ms: 0, keys: 0 }, plain = t => t.normalize('NFC').trim().replace(/\s+/g, ' ');
 const THANKS = ['고마워! 선생님한테는 비밀이다?', '글씨는 내 글씨처럼 썼지?', '…고맙다.'];
 function hwView(v) { for (const k of ['hwpick', 'hwform', 'hwend']) $(k).hidden = k !== v; $('hwquit').hidden = v === 'hwend'; $('hwquit').textContent = v === 'hwpick' ? '나중에 할래' : HW.got ? '여기까지만 하기' : '그만하기'; }
-function openHomework() { wake(); HW.at = HW.got = 0; $('hwt').textContent = `${foeShort()} 숙제`; $('marks').innerHTML = ''; hwView('hwpick'); if (!$('hw').open) $('hw').showModal(); }
-function startHomework(kind) { Object.assign(HW, { kind, list: P.homework(kind, Math.random), at: 0, got: 0, ms: 0, keys: 0 }); $('marks').innerHTML = HW.list.map((_, i) => `<li>${i + 1}</li>`).join(''); $('hw').classList.toggle('math', kind === 'math'); hwView('hwform'); question(); }
+function openHomework() { wake(); HW.at = HW.got = 0; $('hwt').textContent = `${foeShort()} 숙제`; $('marks').innerHTML = ''; const [lv, pay] = P.HOMEWORK.math[save.rival], go = (k, t, w) => { document.querySelector(`[data-hw=${k}]`).innerHTML = `${t}<small>한 문제 ${won(w)}</small>`; }; go('copy', '국어 문장 따라 쓰기', P.HOMEWORK.copy); go('math', `${lv} 수학 풀기`, pay); hwView('hwpick'); if (!$('hw').open) $('hw').showModal(); }
+function startHomework(kind) { Object.assign(HW, { kind, pay: kind === 'math' ? P.HOMEWORK.math[save.rival][1] : P.HOMEWORK.copy, list: P.homework(kind, Math.random, save.rival), at: 0, got: 0, ms: 0, keys: 0 }); $('marks').innerHTML = HW.list.map((_, i) => `<li>${i + 1}</li>`).join(''); $('hw').classList.toggle('math', kind === 'math'); hwView('hwform'); question(); }
 function question() {
-  HW.shown = false; HW.t0 = 0; const { q } = HW.list[HW.at], old = $('hwa'), a = old.cloneNode(); a.readOnly = false; a.value = ''; old.replaceWith(a); // 새 칸으로 갈아 끼워야 한글 마지막 글자가 다음 문제에 따라오지 않는다
+  HW.shown = false; HW.t0 = 0; const { q, by } = HW.list[HW.at], old = $('hwa'), a = old.cloneNode(); a.readOnly = false; a.value = ''; old.replaceWith(a); // 새 칸으로 갈아 끼워야 한글 마지막 글자가 다음 문제에 따라오지 않는다
   a.setAttribute('inputmode', HW.kind === 'math' ? 'numeric' : 'text'); a.setAttribute('aria-label', HW.kind === 'math' ? '답' : '따라 쓰기'); a.setAttribute('enterkeyhint', 'done'); a.placeholder = HW.kind === 'math' ? '답' : '여기에 똑같이 써요';
   a.oninput = () => { HW.t0 = HW.t0 || performance.now(); $('hwtip').textContent = ''; if (HW.kind === 'copy') trace(a.value); }; a.onpaste = a.ondrop = e => e.preventDefault();
-  $('hwtip').textContent = ''; $('hwgo').textContent = HW.kind === 'math' ? '답 쓰기' : '다 썼다'; if (HW.kind === 'math') $('hwq').textContent = q + ' ='; else trace(''); a.focus();
+  $('hwby').textContent = by || ''; $('hwby').hidden = !by; $('hwtip').textContent = ''; $('hwgo').textContent = HW.kind === 'math' ? '답 쓰기' : '다 썼다'; if (HW.kind === 'math') $('hwq').textContent = q.replace(/ ([+−]) /g, '\u00a0$1\u00a0'); else trace(''); a.focus();
 }
 function trace(v) { // 쓴 만큼 진하게, 틀린 글자는 빨갛게. 지금 쓰는 마지막 글자는 아직 틀렸다고 하지 않는다
   const t = [...v.normalize('NFC')], box = $('hwq'); box.textContent = ''; [...HW.list[HW.at].q].forEach((c, i) => { const s = document.createElement('span'); s.textContent = c; if (i < t.length) s.className = t[i] === c ? 'ok' : i < t.length - 1 ? 'no' : ''; box.append(s); });
@@ -428,7 +428,7 @@ $('hwform').onsubmit = e => {
   e.preventDefault(); if (HW.shown) return next(); const { a } = HW.list[HW.at], v = plain($('hwa').value), li = $('marks').children[HW.at]; if (!v) return $('hwa').focus();
   if (HW.kind === 'copy' && v !== a) { trace(v + ' '); $('hwtip').textContent = '다른 글자가 있어요. 고쳐 써요'; tone(220, .14, .1, 'triangle', 160); return $('hwa').focus(); } // 따라 쓰기는 맞을 때까지 고친다
   if (HW.kind === 'copy') { HW.ms += performance.now() - HW.t0; HW.keys += P.strokes(a); }
-  if (v === a || (HW.kind === 'math' && /^\d+$/.test(v) && +v === +a)) { li.className = 'ok'; HW.got += P.HOMEWORK.pay; purse(0, P.HOMEWORK.pay); store(); menu(); resize(); tone(4200, .14, .07); next(); }
+  if (v === a || (HW.kind === 'math' && /^\d+$/.test(v) && +v === +a)) { li.className = 'ok'; HW.got += HW.pay; purse(0, HW.pay); store(); menu(); resize(); tone(4200, .14, .07); next(); }
   else { li.className = 'no'; HW.shown = true; $('hwa').readOnly = true; $('hwtip').textContent = `틀렸어요. 답은 ${a}`; $('hwgo').textContent = HW.at + 1 < HW.list.length ? '다음 문제' : '숙제 내기'; tone(220, .14, .1, 'triangle', 160); $('hwgo').focus(); }
 };
 function next() {

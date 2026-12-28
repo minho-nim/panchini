@@ -38,6 +38,11 @@ for (const rule of ['sweep', 'take']) for (const n of [1, 2, 3]) {
   console.log(rule, '각', n, '개 |', row.join(' | '));
 }
 // 4. 숙제: 답이 맞고, 음수·소수가 없고, 문장이 겹치지 않는지
-for (let i = 0; i < 2000; i++) { const m = P.homework('math', R); assert.equal(m.length, 5); for (const { q, a } of m) { const v = eval(q.replace('×', '*').replace('÷', '/')); assert(String(v) === a && Number.isInteger(v) && v > 0, q + ' = ' + a); } const c = P.homework('copy', R); assert.equal(new Set(c.map(x => x.q)).size, 5); }
-assert.equal(P.strokes('책상'), 6); assert.equal(P.strokes('과자 값이'), 12, '겹모음·겹받침'); assert(P.LINES.every(l => l === l.normalize('NFC').trim() && !/\s{2}/.test(l)));
+const SOLVE = [ // 문제 글만 읽고 따로 풀어 본 답
+  [[/^\(−(\d+)\) × \(−(\d+)\) =$/, (a, b) => a * b], [/^\(−(\d+)\) \+ (\d+) − (\d+) =$/, (a, b, c) => b - a - c], [/^(\d+)x \+ (\d+) = (\d+)일/, (a, b, c) => (c - b) / a], [/^(\d+)[과와] (\d+)의 최대/, function g(a, b) { return b ? g(b, a % b) : a; }], [/^두 각이 (\d+)도, (\d+)도/, (a, b) => 180 - a - b]],
+  [[/^√(\d+) × √(\d+) =$/, (a, b) => Math.sqrt(a * b)], [/^\(√(\d+) \+ √(\d+)\) × \(√(\d+) − √(\d+)\) =$/, (a, b, c, d) => a === c && b === d ? a - b : NaN], [/^직각을 낀 두 변이 (\d+), (\d+)인/, Math.hypot], [/^x² − (\d+)x \+ (\d+) = 0의 두 근 중 큰/, (b, c) => (b + Math.sqrt(b * b - 4 * c)) / 2], [/^y = x² − (\d+)x \+ (\d+)의 최솟값/, (b, c) => c - b * b / 4]],
+  [[/^\((\d+) \+ (\d+)i\)\((\d+) − (\d+)i\) =$/, (a, b, c, d) => a === c && b === d ? a * a + b * b : NaN], [/^x² − (\d+)x \+ k = 0이 중근/, b => b * b / 4], [/^a \+ b = (\d+), ab = (\d+)일/, (s, p) => s * s - 2 * p], [/^x³ \+ (\d+)x \+ (\d+)[을를] x − (\d+)으?로/, (a, b, x) => x * x * x + a * x + b], [/^두 점 \((\d+), (\d+)\), \((\d+), (\d+)\)/, (a, b, c, d) => Math.hypot(c - a, d - b)]]];
+for (let i = 0; i < 2000; i++) { SOLVE.forEach((lv, k) => { const m = P.homework('math', R, k); assert.equal(m.length, 5); m.forEach(({ q, a }, n) => { const t = lv[n][0].exec(q); assert(t, '못 읽는 문제 ' + q); const v = lv[n][1](...t.slice(1).map(Number)); assert(Math.abs(v - a) < 1e-9 && Number.isInteger(+a) && +a > 0, q + ' 답 ' + a + ' 풀이 ' + v); }); }); const c = P.homework('copy', R); assert.equal(new Set(c.map(x => x.q)).size, 5); }
+if (process.argv[2]) for (const k of [0, 1, 2]) for (const { q, a } of P.homework('math', R, k)) console.log(P.HOMEWORK.math[k][0], q, a);
+assert.equal(P.strokes('책상'), 6); assert.equal(P.strokes('과자 값이'), 12, '겹모음·겹받침'); assert(P.LINES.every(([l]) => l === l.normalize('NFC').trim() && !/\s{2}/.test(l)));
 console.log('통과');

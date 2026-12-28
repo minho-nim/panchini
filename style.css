@@ -105,7 +105,8 @@ dialog ul{margin:14px 0;padding-left:18px;font-size:15px;color:var(--soft)}
 #marks .ok::after{content:"";position:absolute;inset:0 -2px 0 -3px;border:3px solid var(--red);border-radius:52% 48% 46% 54%/50% 55% 45% 50%;transform:rotate(-14deg)}
 #marks .no::after{content:"";position:absolute;left:12px;top:-1px;width:3px;height:34px;background:var(--red);transform:rotate(32deg)}
 #hwpick{display:grid;gap:10px;margin-top:14px}#hwpick p{color:var(--soft);margin-bottom:4px}
-#hwq{font:800 23px/36px "Nanum Myeongjo","AppleMyungjo",Batang,serif;letter-spacing:0;color:#7a6a58;min-height:72px;margin-top:10px}.math #hwq{font-size:40px;line-height:72px;color:var(--ink);text-align:center}
+#hwq{font:800 23px/36px "Nanum Myeongjo","AppleMyungjo",Batang,serif;letter-spacing:0;color:#7a6a58;min-height:72px;margin-top:10px}.math #hwq{font-size:26px;color:var(--ink);display:grid;place-content:center;text-align:center;text-wrap:balance}#hwby{color:var(--soft);font-size:14px;text-align:right}
+#hwpick .go small{display:block;margin-top:6px;font-size:14px;color:var(--dusk)}
 #hwq .ok{color:var(--ink)}#hwq .no{color:var(--red);text-decoration:underline;text-decoration-thickness:3px}
 #hwa{display:block;width:100%;height:52px;border:0;border-bottom:3px solid var(--ink);border-radius:0;background:none;color:var(--ink);font:600 20px/1 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;padding:0 2px;-webkit-user-select:text;user-select:text}.math #hwa{font-size:32px;text-align:center}#hwa::placeholder{color:#7a6a58;font-size:17px;font-weight:600}
 #hwtip{min-height:28px;padding-top:5px;color:var(--red);font-size:15px}
