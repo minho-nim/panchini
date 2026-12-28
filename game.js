@@ -123,18 +123,23 @@ const doodle = () => cv(512, 512, (g) => { // 볼펜으로 둔 오목과 낙서
 
 /* ---------- 3D ---------- */
 const T3 = window.THREE; let ren;
+// 그림자 가장자리: 한 점마다 17번 읽던 것을 4번만 읽어 이어 준다(그리는 시간의 절반이 여기서 나갔다)
+T3.ShaderChunk.shadowmap_pars_fragment = T3.ShaderChunk.shadowmap_pars_fragment.replace(/(#if defined\( SHADOWMAP_TYPE_PCF \))[\s\S]*?(#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \))/, `$1
+  vec2 sp = shadowCoord.xy * shadowMapSize - .5, sf = fract( sp ), sa = ( floor( sp ) + .5 ) / shadowMapSize, sb = sa + 1. / shadowMapSize;
+  shadow = mix( mix( texture2DCompare( shadowMap, sa, shadowCoord.z ), texture2DCompare( shadowMap, vec2( sb.x, sa.y ), shadowCoord.z ), sf.x ), mix( texture2DCompare( shadowMap, vec2( sa.x, sb.y ), shadowCoord.z ), texture2DCompare( shadowMap, sb, shadowCoord.z ), sf.x ), sf.y );
+  $2`);
 try { ren = new T3.WebGLRenderer({ canvas: $('view'), antialias: true }); } catch (e) { $('fail').hidden = false; $('setup').hidden = true; throw e; }
-ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.shadowMap.enabled = true; ren.shadowMap.type = T3.PCFSoftShadowMap; ren.outputEncoding = T3.sRGBEncoding;
+ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.shadowMap.enabled = true; ren.shadowMap.type = T3.PCFShadowMap; ren.shadowMap.autoUpdate = false; ren.outputEncoding = T3.sRGBEncoding;
 const scene = new T3.Scene(); scene.background = new T3.Color('#1d140f');
 const cam = new T3.PerspectiveCamera(36, 1, 1, 300);
 scene.add(new T3.HemisphereLight('#fff4e4', '#a98663', .62));
-const sun = new T3.DirectionalLight('#fff0d8', .6); sun.position.set(-22, 42, -14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 5, far: 100 }); sun.shadow.bias = -.0006; sun.shadow.radius = 3; scene.add(sun);
+const sun = new T3.DirectionalLight('#fff0d8', .6); sun.position.set(-22, 42, -14); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 5, far: 100 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .07; scene.add(sun);
 const tex = c => { const t = new T3.CanvasTexture(c); t.encoding = T3.sRGBEncoding; t.anisotropy = 8; return t; };
 const mat = (color, o) => new T3.MeshStandardMaterial({ color: new T3.Color(color).convertSRGBToLinear(), roughness: .8, ...o });
 const mesh = (geo, m, x = 0, y = 0, z = 0, par = scene) => { const o = new T3.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; par.add(o); return o; };
 const deskTex = tex(desk()); deskTex.wrapS = deskTex.wrapT = T3.MirroredRepeatWrapping; deskTex.repeat.set(3, 3);
-const table = mesh(new T3.PlaneGeometry(170, 170), new T3.MeshStandardMaterial({ map: deskTex, roughness: .7 })); table.rotation.x = -Math.PI / 2; table.castShadow = false;
+const table = mesh(new T3.PlaneGeometry(170, 170), new T3.MeshLambertMaterial({ map: deskTex })); table.rotation.x = -Math.PI / 2; table.castShadow = false;
 const lip = mesh(new T3.CylinderGeometry(.35, .35, 170, 10), mat('#8d6238')); lip.rotation.z = Math.PI / 2; lip.castShadow = false; // 책상 끝의 둥근 모서리
 { const f = tex(floorArt()); f.wrapS = f.wrapT = T3.RepeatWrapping; f.repeat.set(5, 5); const m = new T3.Mesh(new T3.PlaneGeometry(400, 400), new T3.MeshBasicMaterial({ map: f })); m.rotation.x = -Math.PI / 2; m.position.set(0, -50, -120); scene.add(m); }
 const scrawl = new T3.Mesh(new T3.PlaneGeometry(13, 13), new T3.MeshBasicMaterial({ transparent: true, depthWrite: false })); scrawl.rotation.set(-Math.PI / 2, 0, .2); scrawl.position.set(-19.5, .03, 2); scene.add(scrawl);
@@ -162,8 +167,8 @@ function setBook(id) {
   if (bookMesh) { scene.remove(bookMesh); bookMesh.geometry.dispose(); }
   const g = new T3.BoxGeometry(book.w, book.h, book.d, 40, 1, 20); g.translate(0, book.h / 2, 0);
   const pages = tex(cv(64, 64, (c) => { c.fillStyle = '#f3ead6'; c.fillRect(0, 0, 64, 64); for (let i = 0; i < 64; i += 4) { c.fillStyle = '#cbbd9f'; c.fillRect(0, i, 64, 1); } }));
-  const side = new T3.MeshStandardMaterial({ map: pages, roughness: 1 }), spine = mat({ kor: '#b98528', math: '#1a3563', atlas: '#b9c0a6', pe: '#9c3820', dict: '#38141b', sat: '#d8d5ca', music: '#c98389' }[id]);
-  const top = new T3.MeshStandardMaterial({ map: tex(book.open ? spread(P.BOOKS.find(b => b.id === id)) : covers[id]), roughness: book.open ? .9 : .55 });
+  const side = new T3.MeshLambertMaterial({ map: pages }), spine = mat({ kor: '#b98528', math: '#1a3563', atlas: '#b9c0a6', pe: '#9c3820', dict: '#38141b', sat: '#d8d5ca', music: '#c98389' }[id]);
+  const top = new T3.MeshLambertMaterial({ map: tex(book.open ? spread(P.BOOKS.find(b => b.id === id)) : covers[id]) });
   bookMesh = mesh(g, [side, book.open ? side : spine, top, spine, side, side]); bookMesh.userData.base = Float32Array.from(g.attributes.position.array);
 }
 function shapeBook() {
@@ -497,12 +502,12 @@ addEventListener('resize', resize);
 /* ---------- 매 화면 ---------- */
 let lastT = performance.now(); const up3 = new T3.Vector3(0, 1, 0), nv = new T3.Vector3(), tilt = new T3.Quaternion();
 function frame(now) {
-  requestAnimationFrame(frame); const dt = paused ? 0 : Math.min(.04, (now - lastT) / 1000); lastT = now;
+  requestAnimationFrame(frame); const dt = paused ? 0 : Math.min(.06, (now - lastT) / 1000); pace(now - lastT); lastT = now;
   timers = timers.filter(t => t.token === token); for (const t of [...timers]) { t.t -= dt; if (t.t <= 0 && !paused) { timers.splice(timers.indexOf(t), 1); if (t.token === token) t.fn(); } }
   if (teach !== null) { teach -= dt; $('hidet').style.transform = `scaleX(${Math.max(0, teach / TEACH)})`; if (teach <= 0) caught(); }
   bendNow += (bend - bendNow) * (1 - Math.exp(-dt * (mode === 'sim' ? 45 : 14)));
   if (wob) { wob.a *= Math.exp(-dt * 9); if (wob.a < .01) wob = null; }
-  shapeBook(); drape(); sendAim(now);
+  const bk = [bendNow.toFixed(3), wob ? wob.a.toFixed(3) : 0, bookMesh.id].join(); if (bk !== bookKey) { bookKey = bk; shapeBook(); } drape(); sendAim(now);
   mark.visible = mode === 'aim' || mode === 'charge' || mode === 'ai';
   if (mode === 'sim') {
     if (slow > 0) slow -= dt; else { acc += dt; while (acc > 1 / 480) { P.step(coins, book, 1 / 480, clink); acc -= 1 / 480; } }
@@ -533,7 +538,20 @@ function frame(now) {
   if (mode === 'swing') { swing.t += dt; if (swing.t > .2) { const h = hands[who]; h.position.set(aim.x, topY + .05, aim.z); h.rotation.x = 0; swing = null; impact(); } }
   for (let i = dust.length; i--;) { const d = dust[i], u = d.userData; u.t += dt; for (let k = 0; k < 3; k++) u.v[k] *= Math.exp(-dt * 4); d.position.x += u.v[0] * dt; d.position.y += u.v[1] * dt; d.position.z += u.v[2] * dt; d.material.opacity = Math.max(0, .8 - u.t * 1.6); if (u.t > .5) { scene.remove(d); d.material.dispose(); dust.splice(i, 1); } }
   shake *= Math.exp(-dt * 11); cam.position.set(camAt.x + Math.sin(now * .09) * shake, camAt.y + Math.cos(now * .11) * shake, camAt.z);
+  // 그림자는 움직인 것이 있을 때만 다시 그리고, 숨쉬기만 남은 조용한 장면은 한 번 걸러 그린다
+  let key = bk + coins.length; for (const h of hands) if (h.visible) key += '|' + [...h.position.toArray(), h.rotation.x, h.rotation.z, h.userData.c].map(v => v.toFixed(2)); for (const m of meshes) key += '|' + [...m.position.toArray(), ...m.quaternion.toArray()].map(v => v.toFixed(2));
+  if (key !== shadeKey) { shadeKey = key; ren.shadowMap.needsUpdate = true; quietN = 0; }
+  if (dust.length || shake > .01 || mode === 'charge' || seats.some(m => m.visible && m.userData.mood > 0)) quietN = 0;
+  if (++quietN > 30 && now - drawnAt < 28) return; drawnAt = now;
   ren.render(scene, cam);
+}
+let bookKey = '', shadeKey = '', quietN = 0, drawnAt = 0;
+// 폰이 버거워하면 선명도를 한 단계씩 낮춘다. 낮춰도 안 빨라지면(절전 모드처럼 화면이 원래 느린 때) 되돌리고 그만둔다
+const pacer = { n: 0, sum: 0, was: 0, off: false };
+function pace(ms) {
+  if (pacer.off || paused || document.hidden || ms > 250 || quietN > 30) return; pacer.sum += ms; if (++pacer.n < 60) return; const avg = pacer.sum / pacer.n, now = ren.getPixelRatio(); pacer.n = pacer.sum = 0;
+  if (pacer.was) { if (avg > pacer.was * .9) { ren.setPixelRatio(pacer.from); pacer.off = true; return; } pacer.was = 0; }
+  if (avg > 21 && now > 1) { pacer.was = avg; pacer.from = now; ren.setPixelRatio(Math.max(1, now - .4)); }
 }
 const inv = new URLSearchParams(location.search).get('room') || net.last(); if (inv) { history.replaceState(null, '', location.pathname); if (SERVER && /^\d{5}$/.test(inv)) { save.mode = save.way = 'net'; N.busy = true; net.join(inv); } } // 친구가 보낸 링크, 또는 새로고침 전 방
 paint(); toSetup(); requestAnimationFrame(frame);
