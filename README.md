@@ -3,7 +3,8 @@
 교과서를 손바닥으로 쳐서 동전을 넘기는 판치기 웹 게임. 판 + oh! + mino.
 
 - 상대: 컴퓨터 3명, 한 기기에서 친구와 둘이
-- 해 보기: `npm start` 뒤 http://localhost:5188
+- 하러 가기: https://minho-nim.github.io/panohmino/
+- 내 컴퓨터에서 열기: `npm start` 뒤 http://localhost:5188
 - 시험: `npm test` (물리와 모의 대국)
 - 기획과 숫자: [docs/game-design.md](docs/game-design.md)
 
