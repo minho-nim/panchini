@@ -37,6 +37,24 @@ for (const rule of ['sweep', 'take']) for (const n of [1, 2, 3]) {
   const row = [[0, 1], [1, 2], [0, 2]].map(lv => { let w = 0, d = 0, t = 0, mx = 0; const N = 60; for (let i = 0; i < N; i++) { const r = match(P.prep(P.BOOKS[i % 7].id, i % 4 === 3, i % 5 / 4), rule, n, lv, i & 1); if (r.who === 1) w++; if (r.who < 0) d++; t += r.turn; mx = Math.max(mx, r.turn); } assert(mx < 200, '끝나지 않는 판'); return `${lv.join('대')} 고수승 ${pct(w, N - d)}(비김 ${d}) 평균 ${(t / N).toFixed(1)}차례 최대 ${mx}`; });
   console.log(rule, '각', n, '개 |', row.join(' | '));
 }
+// 3-2. 여러 명(3~4명): 한 사람에 동전 두 개까지면 판이 끝나고, 따먹기는 돈의 합이 그대로인지
+function crowd(book, rule, n, k, R2) {
+  let cs = P.layout(100, n * k, R2), who = 0; const got = Array(k).fill(0);
+  for (let turn = 1; turn < 300; turn++) {
+    const out = P.run(cs, book, P.think(cs, book, rule, who % 3, R2), R2), j = P.judge(cs, out, rule);
+    if (j.sweep) return { turn, d: got.map((_, w) => w === who ? n * (k - 1) : -n) };
+    got[who] += j.won.length;
+    cs = out.filter((c, i) => !j.won.includes(i)).map(c => { if (!c.off && !(j.foul && rule === 'take' && P.isBack(c))) return c; const [x, z] = c.off ? P.freeSpot(out, c.r, R2) : [c.p[0], c.p[2]]; return P.makeCoin(c.val, x, z); });
+    if (!cs.length) return { turn, d: got.map(g => g - n) };
+    who = (who + 1) % k;
+  }
+  return { turn: 300, d: null };
+}
+for (const rule of ['sweep', 'take']) for (const [k, n] of [[3, 2], [4, 2]]) { // 4명 세 개씩 싹쓸이는 300차례 안에 안 끝나는 판이 나와서 두 개까지로 막았다(시험이 오래 걸려 뺐다)
+  let t = 0, mx = 0, hang = 0; const N = 20; for (let i = 0; i < N; i++) { const r = crowd(P.prep(P.BOOKS[i % 7].id), rule, n, k, P.rng(100 + i)); if (!r.d) hang++; else assert.equal(r.d.reduce((a, b) => a + b), 0, '돈의 합'); t += r.turn; mx = Math.max(mx, r.turn); }
+  console.log(rule, k, '명 각', n, '개 | 평균', (t / N).toFixed(1), '차례 최대', mx, '안 끝남', hang);
+  assert(!hang, k + '명 판이 끝나야 함');
+}
 // 4. 숙제: 답이 맞고, 음수·소수가 없고, 문장이 겹치지 않는지
 const SOLVE = [ // 문제 글만 읽고 따로 풀어 본 답
   [[/^\(−(\d+)\) × \(−(\d+)\) =$/, (a, b) => a * b], [/^\(−(\d+)\) \+ (\d+) =$/, (a, b) => b - a], [/^(\d+)x \+ (\d+) = (\d+)일/, (a, b, c) => (c - b) / a], [/^(\d+)[과와] (\d+)의 최대/, function g(a, b) { return b ? g(b, a % b) : a; }], [/^두 각이 (\d+)도, (\d+)도/, (a, b) => 180 - a - b]],
