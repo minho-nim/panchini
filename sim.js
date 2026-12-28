@@ -7,15 +7,30 @@
     spin: 0.14,      // 튀는 속도 → 회전 속도. 힘 60%에서 반 바퀴
     push: 0.13,      // 바깥으로 밀리는 비율
     noise: 0.05,     // 같은 힘이어도 생기는 차이
-    handX: 2.9, handZ: 4.5, // 손바닥이 덮는 타원
     bounce: 0.3, rub: 0.4
   };
   const BOOKS = [
-    { id: 'kor', name: '국어', w: 18.8, d: 25.7, h: 1.7, el: 1.0, fall: 9, tip: '무난해요. 처음이라면 이 책' },
-    { id: 'math', name: '수학', w: 18.8, d: 25.7, h: 2.9, el: 0.9, fall: 5.5, tip: '두꺼워서 손 옆 동전만 튀어요' },
-    { id: 'atlas', name: '사회과부도', w: 22, d: 29, h: 1.1, el: 0.92, fall: 15, tip: '넓고 멀리까지 울려요' },
-    { id: 'music', name: '음악', w: 18.2, d: 23, h: 0.9, el: 1.2, fall: 9, tip: '얇아서 잘 튀고, 잘 떨어져요' }
+    { id: 'kor', name: '국어', w: 18.8, d: 25.7, h: 1.7, el: 1.0, fall: 9, price: 0, prank: '북어', tip: '무난해요. 처음이라면 이 책' },
+    { id: 'math', name: '수학', w: 18.8, d: 25.7, h: 2.9, el: 0.9, fall: 5.5, price: 1200, prank: '잠학', tip: '두꺼워서 손 옆 동전만 튀어요' },
+    { id: 'atlas', name: '사회과부도', w: 22, d: 29, h: 1.1, el: 0.92, fall: 15, price: 3000, prank: '사회과분노', tip: '넓고 멀리까지 울려요' },
+    { id: 'music', name: '음악', w: 18.2, d: 23, h: 0.9, el: 1.2, fall: 9, price: 800, prank: '으악', tip: '얇아서 잘 튀고, 잘 떨어져요' },
+    { id: 'pe', name: '체육', w: 18.8, d: 25.7, h: 1.2, el: 1.08, fall: 12, price: 2000, prank: '제육볶음', tip: '잘 튀고 멀리 울려요. 여러 개를 한 번에' },
+    { id: 'dict', name: '영어사전', w: 15, d: 21, h: 4.4, el: 0.85, fall: 4.5, price: 2500, prank: '졸음사전', tip: '작고 두꺼운 고수용. 떨어뜨리기 쉬워요' }
   ];
+  // 손 모양: rx·rz 덮는 넓이, pow 세기, fall 울리는 넓이
+  const HANDS = {
+    palm: { name: '손바닥', rx: 2.9, rz: 4.5, pow: 1, fall: 1 },
+    cup: { name: '오목손', rx: 2.5, rz: 3.9, pow: 0.9, fall: 1.6 },
+    blade: { name: '손날', rx: 1.15, rz: 4.6, pow: 1.08, fall: 0.5 }
+  };
+  // 펼친 책: 넓고 낮고 덜 튄다. 가운데 골 너머로는 힘이 절반만 간다
+  const OPEN = { w: 1.55, h: 0.6, el: 0.9, fall: 1.25, gutter: 0.55 };
+  const WEAR = { hit: 0.012, loss: 0.25, fix: 200 }; // 세게 칠수록 낡고, 다 낡으면 25% 덜 튄다
+  function prep(id, open, wear) {
+    const b = { ...BOOKS.find(k => k.id === id), open: !!open, gutter: 1 };
+    if (open) { b.w *= OPEN.w; b.h *= OPEN.h; b.el *= OPEN.el; b.fall *= OPEN.fall; b.gutter = OPEN.gutter; }
+    b.el *= 1 - WEAR.loss * (wear || 0); return b;
+  }
   const COINS = {
     10: { r: 0.9, m: 1.2 }, 50: { r: 1.08, m: 4.2 }, 100: { r: 1.2, m: 5.4 }, 500: { r: 1.325, m: 7.7 }
   };
@@ -43,17 +58,17 @@
   const isBack = c => axis(c.q, 1)[1] < 0;
   const clone = c => ({ ...c, p: [...c.p], v: [...c.v], w: [...c.w], q: [...c.q] });
 
-  // shot: {x, z, power 0~1, bend -1(오목)~1(볼록)}
+  // shot: {x, z, power 0~1, bend -1(오목)~1(볼록), hand}
   function slap(coins, book, shot, rand) {
-    const up = Math.max(shot.bend, 0), dn = Math.max(-shot.bend, 0);
+    const H = HANDS[shot.hand] || HANDS.palm, up = Math.max(shot.bend, 0), dn = Math.max(-shot.bend, 0);
     for (const c of coins) {
       const dx = c.p[0] - shot.x, dz = c.p[2] - shot.z, d = Math.hypot(dx, dz) || 0.01;
-      const e = Math.hypot(dx / CFG.handX, dz / CFG.handZ);
+      const e = Math.hypot(dx / H.rx, dz / H.rz);
       c.held = e < 1;
       if (c.held) continue;
       const gap = d * (1 - 1 / e), ux = dx / d, uz = dz / d;
       const n = CFG.noise * (1 + up), j = () => 1 + (rand() * 2 - 1) * n;
-      const vy = CFG.slap * shot.power * book.el * (1 + 0.28 * up - 0.12 * dn) * Math.exp(-gap / book.fall) * Math.pow(5.4 / c.m, 0.08) * j();
+      const vy = CFG.slap * H.pow * (c.p[0] * shot.x < 0 ? book.gutter || 1 : 1) * shot.power * book.el * (1 + 0.28 * up - 0.12 * dn) * Math.exp(-gap / (book.fall * H.fall)) * Math.pow(5.4 / c.m, 0.08) * j();
       if (vy < 12) continue;
       const w = vy * CFG.spin * j(), a = (rand() - 0.5) * 0.3 * (1 + up);
       const ax = ux * Math.cos(a) - uz * Math.sin(a), az = ux * Math.sin(a) + uz * Math.cos(a);
@@ -164,19 +179,25 @@
     { id: 'ban', name: '반장', say: '쉬는 시간 5분 남았어.', tries: 16, pw: 0.1, aim: 1.0 },
     { id: 'jjang', name: '뒷자리 고수', say: '…동전 꺼내.', tries: 50, pw: 0.045, aim: 0.45 }
   ];
+  function score(coins, book, shot, rule, rand) {
+    const out = run(coins, book, shot, rand, 1 / 160), r = judge(coins, out, rule);
+    return (r.foul ? -8 : 0) + (r.sweep ? 50 : 0) + r.won.length * 5 + (rule === 'sweep' ? out.filter(isBack).length * 2 : 0) + rand() * 0.5;
+  }
   function think(coins, book, rule, lv, rand) {
-    let best = null, bs = -1e9;
+    const cand = [];
     const L = RIVALS[lv];
     for (let i = 0; i < L.tries; i++) {
-      const t = coins[Math.floor(rand() * coins.length)], a = rand() * 6.28, k = 1.1 + rand() * 0.8;
-      const shot = { x: clamp(t.p[0] + Math.cos(a) * CFG.handX * k, book.w / 2 - 1), z: clamp(t.p[2] + Math.sin(a) * CFG.handZ * k, book.d / 2 - 1), power: 0.35 + rand() * 0.6, bend: rand() < 0.5 ? 0 : rand() * 1.6 - 0.8 };
-      const out = run(coins, book, shot, rand, 1 / 160), r = judge(coins, out, rule);
-      const s = (r.foul ? -8 : 0) + (r.sweep ? 50 : 0) + r.won.length * 5 + (rule === 'sweep' ? out.filter(isBack).length * 2 : 0) + rand();
-      if (s > bs) { bs = s; best = shot; }
+      const t = coins[Math.floor(rand() * coins.length)], a = rand() * 6.28, k = 1.1 + rand() * 0.8, hand = lv ? ['palm', 'cup', 'blade'][Math.floor(rand() * 3)] : 'palm', H = HANDS[hand];
+      const shot = { hand, x: clamp(t.p[0] + Math.cos(a) * H.rx * k, book.w / 2 - 1), z: clamp(t.p[2] + Math.sin(a) * H.rz * k, book.d / 2 - 1), power: 0.35 + rand() * 0.6, bend: rand() < 0.5 ? 0 : rand() * 1.6 - 0.8 };
+      cand.push({ shot, s: score(coins, book, shot, rule, rand) });
     }
+    // 운 좋게 한 번 잘된 수를 믿지 않도록 상위 후보는 다시 쳐 보고 평균을 낸다
+    const top = cand.sort((p, q) => q.s - p.s).slice(0, lv ? 2 + lv * 3 : 1);
+    for (const c of top) if (lv) { let t = 0; for (let k = 0; k < 4; k++) t += score(coins, book, { ...c.shot, power: c.shot.power + (rand() - 0.5) * L.pw }, rule, rand); c.s = t / 4; }
+    const best = top.sort((p, q) => q.s - p.s)[0].shot;
     const e = () => rand() + rand() - 1;
-    return { x: clamp(best.x + e() * L.aim, book.w / 2 - 1), z: clamp(best.z + e() * L.aim, book.d / 2 - 1), power: Math.min(1, Math.max(0.15, best.power + e() * L.pw)), bend: best.bend };
+    return { hand: best.hand, x: clamp(best.x + e() * L.aim, book.w / 2 - 1), z: clamp(best.z + e() * L.aim, book.d / 2 - 1), power: Math.min(1, Math.max(0.15, best.power + e() * L.pw)), bend: best.bend };
   }
   const clamp = (v, m) => Math.max(-m, Math.min(m, v));
-  root.Pan = { CFG, BOOKS, COINS, RIVALS, T, rng, axis, clone, slap, step, busy, run, layout, freeSpot, makeCoin, isBack, judge, think, clamp };
+  root.Pan = { CFG, HANDS, WEAR, prep, BOOKS, COINS, RIVALS, T, rng, axis, clone, slap, step, busy, run, layout, freeSpot, makeCoin, isBack, judge, think, clamp };
 })(typeof window === 'undefined' ? globalThis : window);

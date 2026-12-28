@@ -5,7 +5,7 @@
 <title>파노미노</title>
 <meta name="claude:search" content="파노미노(Panohmino)는 교과서를 손바닥으로 쳐서 동전을 뒤집는 3D 판치기 게임이다. 교과서와 상대를 고르고, 책을 구부리고, 칠 자리와 힘을 정해 동전을 딴다. 나무 책상 위 교과서를 내려다보는 화면이다. Korean coin flipping schoolyard game, panchigi.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -14,10 +14,10 @@
 <section id="setup" aria-label="판 고르기">
   <header><h1 id="title"></h1><p>책을 치고, 동전을 넘기고, 다 따 가세요.</p><b id="wallet"></b></header>
   <div class="opts">
-    <fieldset id="f-book"><legend>교과서</legend><div class="books"></div><p id="booktip"></p></fieldset>
+    <fieldset id="f-book"><legend>교과서</legend><div class="books"></div><p id="booktip"></p><button id="fix" hidden></button></fieldset>
+    <fieldset id="f-open"><legend>책 놓기</legend><div class="seg"></div><p id="opentip"></p></fieldset>
     <fieldset id="f-rival"><legend>상대</legend><div class="seg"></div></fieldset>
     <fieldset id="f-rule"><legend>따는 법</legend><div class="seg"></div><p id="ruletip"></p></fieldset>
-    <fieldset id="f-slaps"><legend>한 차례에</legend><div class="seg"></div></fieldset>
     <fieldset id="f-coin"><legend>거는 동전</legend><div class="seg"></div></fieldset>
     <fieldset id="f-n"><legend>한 사람이 거는 개수</legend><div class="seg"></div></fieldset>
   </div>
@@ -34,10 +34,12 @@
   <div class="ctl">
     <label for="bend"><span>오목하게<small>모인다</small></span><b id="bendv">책 구부리기</b><span>볼록하게<small>세게 튄다</small></span></label>
     <input id="bend" type="range" min="-100" max="100" value="0" step="5">
+    <div class="hands seg" role="radiogroup" aria-label="손 모양"></div>
     <button id="hit" class="go"><i id="fill"></i><em id="last" hidden></em><span id="hitt">꾹 눌렀다 놓기</span></button>
   </div>
 </section>
 
+<button id="hide" class="go" hidden><i id="hidet"></i><span>선생님이다! 책 숨기기</span></button>
 <div id="shout" aria-live="assertive"></div>
 <section id="over" hidden role="dialog" aria-labelledby="ot"><h2 id="ot"></h2><p id="om"></p><button id="again" class="go">한 판 더</button><button id="back">다시 고르기</button></section>
 <p id="fail" hidden>이 기기에서 3D 화면을 열지 못했어요. 다른 브라우저로 열어 주세요.</p>
