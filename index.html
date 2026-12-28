@@ -65,7 +65,7 @@
 </dialog>
 <dialog id="hw" aria-labelledby="hwt">
   <header><h2 id="hwt"></h2><ol id="marks" aria-hidden="true"></ol></header>
-  <div id="hwpick"><p>다섯 문제예요. 맞힌 문제마다 돈을 줘요.</p><button data-hw="copy" class="go"></button><button data-hw="math" class="go"></button></div>
+  <div id="hwpick"><p id="hwwhat" aria-live="polite"></p><div id="hwlist"></div><button id="hwgift">봐주기. 내 돈 500원 주기</button></div>
   <form id="hwform" autocomplete="off"><p id="hwq"></p><p id="hwby"></p><input id="hwa" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="60"><p id="hwtip" aria-live="polite"></p><button id="hwgo" class="go"></button></form>
   <div id="hwend"><p id="hwsay"></p><p id="hwsum"></p><button id="hwtake" class="go">돈 받기</button></div>
   <button id="hwquit"></button>
