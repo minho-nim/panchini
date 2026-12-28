@@ -211,6 +211,16 @@
     const e = () => rand() + rand() - 1;
     return { hand: best.hand, x: clamp(best.x + e() * L.aim, book.w / 2 - 1), z: clamp(best.z + e() * L.aim, book.d / 2 - 1), power: Math.min(1, Math.max(0.15, best.power + e() * L.pw)), bend: best.bend };
   }
+  // 숙제: 돈이 다 떨어졌을 때 상대 숙제를 대신 해 주고 번다. 다섯 문제, 맞힌 문제마다 돈
+  const HOMEWORK = { n: 5, pay: 100 };
+  const LINES = ['쉬는 시간 종이 울리자 모두 책상 앞으로 모였다.', '국어책은 두꺼워서 동전이 잘 넘어간다.', '선생님 발소리가 들리면 책부터 덮는다.', '나는 어제 딴 돈으로 떡볶이를 샀다.', '손바닥이 빨개졌지만 하나도 안 아프다.', '창가 자리는 햇볕이 들어서 졸리다.', '짝꿍이 지우개를 반으로 잘라 주었다.', '급식에 돈가스가 나오는 날은 다 같이 뛴다.', '칠판 당번은 우유도 가지러 가야 한다.', '비가 와서 체육 시간에 교실에 남았다.', '반장은 떠든 사람 이름을 칠판에 적었다.', '집에 가는 길에 문방구에 들렀다.', '오늘 배운 노래를 하루 종일 흥얼거렸다.', '숙제를 안 해 왔더니 배가 아픈 것 같다.', '고수는 뒷자리에서 말없이 동전을 닦는다.'];
+  function homework(kind, rand) {
+    const r = (a, b) => a + Math.floor(rand() * (b - a + 1));
+    if (kind === 'copy') { const l = [...LINES]; return Array.from({ length: HOMEWORK.n }, () => { const q = l.splice(r(0, l.length - 1), 1)[0]; return { q, a: q }; }); }
+    const a = r(24, 68), b = r(13, 29), c = r(52, 96), d = r(17, 48), e = r(6, 9), f = r(4, 9), g = r(12, 19), h = r(3, 6), i = r(3, 9), j = r(4, 9), k = r(5, 20); // 쉬운 것부터 5학년쯤까지
+    return [[`${a} + ${b}`, a + b], [`${c} - ${d}`, c - d], [`${e} × ${f}`, e * f], [`${g} × ${h}`, g * h], [`${i * j} ÷ ${i} + ${k}`, j + k]].map(([q, v]) => ({ q, a: String(v) }));
+  }
+  const strokes = t => [...t].reduce((n, ch) => { const s = ch.charCodeAt(0) - 0xac00; if (s < 0 || s > 11171) return n + 1; const v = (s / 28 | 0) % 21, z = s % 28; return n + 2 + [9, 10, 11, 14, 15, 16, 19].includes(v) + (z ? 1 : 0) + [3, 5, 6, 9, 10, 11, 12, 13, 14, 15, 18].includes(z); }, 0); // 자판을 누르는 횟수
   const clamp = (v, m) => Math.max(-m, Math.min(m, v));
-  root.Pan = { CFG, HANDS, WEAR, prep, BOOKS, COINS, RIVALS, T, rng, axis, clone, slap, step, busy, run, sweet, layout, freeSpot, makeCoin, isBack, judge, think, clamp };
+  root.Pan = { CFG, HANDS, WEAR, prep, BOOKS, COINS, RIVALS, T, rng, axis, clone, slap, step, busy, run, sweet, layout, freeSpot, makeCoin, isBack, judge, think, clamp, HOMEWORK, LINES, homework, strokes };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -37,4 +37,7 @@ for (const rule of ['sweep', 'take']) for (const n of [1, 2, 3]) {
   const row = [[0, 1], [1, 2], [0, 2]].map(lv => { let w = 0, d = 0, t = 0, mx = 0; const N = 60; for (let i = 0; i < N; i++) { const r = match(P.prep(P.BOOKS[i % 7].id, i % 4 === 3, i % 5 / 4), rule, n, lv, i & 1); if (r.who === 1) w++; if (r.who < 0) d++; t += r.turn; mx = Math.max(mx, r.turn); } assert(mx < 200, '끝나지 않는 판'); return `${lv.join('대')} 고수승 ${pct(w, N - d)}(비김 ${d}) 평균 ${(t / N).toFixed(1)}차례 최대 ${mx}`; });
   console.log(rule, '각', n, '개 |', row.join(' | '));
 }
+// 4. 숙제: 답이 맞고, 음수·소수가 없고, 문장이 겹치지 않는지
+for (let i = 0; i < 2000; i++) { const m = P.homework('math', R); assert.equal(m.length, 5); for (const { q, a } of m) { const v = eval(q.replace('×', '*').replace('÷', '/')); assert(String(v) === a && Number.isInteger(v) && v > 0, q + ' = ' + a); } const c = P.homework('copy', R); assert.equal(new Set(c.map(x => x.q)).size, 5); }
+assert.equal(P.strokes('책상'), 6); assert.equal(P.strokes('과자 값이'), 12, '겹모음·겹받침'); assert(P.LINES.every(l => l === l.normalize('NFC').trim() && !/\s{2}/.test(l)));
 console.log('통과');

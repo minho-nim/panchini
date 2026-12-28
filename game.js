@@ -25,6 +25,7 @@ for (const k of ['wear', 'fixed', 'wins']) if (!save[k] || typeof save[k] !== 'o
 if (!save.own.includes(save.book) || !P.BOOKS.some(b => b.id === save.book)) save.book = 'kor';
 if (!P.HANDS[save.hand]) save.hand = 'palm';
 const rivalName = () => solo() ? P.RIVALS[save.rival].name : '친구';
+const foeShort = () => rivalName().split(' ').pop(), poor = () => solo() && save.wallet < 100; // 빈털터리: 걸 돈이 없다
 const human = w => w === 0 || duo();
 if (!P.COINS[save.coin]) save.coin = 100;
 if (!P.RIVALS[save.rival]) save.rival = 0;
@@ -359,14 +360,14 @@ function finish(r, amt, why, seized) { // seized: 선생님이 가져가서 상�
   $('om').textContent = t.join('. '); if (r > 0) [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, .12, 'triangle', f, i * .1));
   seats[foeSeat()].userData.mood = seized ? 0 : -r; talk(seized ? '…쉿, 모른 척해.' : r ? TALK[foeSeat()][r > 0 ? 1 : 0] : ''); $('hint').textContent = ''; againText(); $('over').hidden = false; $('hud').classList.add('end'); resize(); $($('again').disabled ? 'back' : 'again').focus();
 }
-function againText() { const s = G.coin * G.n, poor = s > purse(0) || s > purse(1), wait = isNet() && (N.offer || !N.peer); $('again').disabled = poor || !!wait; $('again').hidden = poor; $('back').className = poor ? 'go' : ''; $('back').textContent = poor ? '판돈 다시 정하기' : '다시 고르기'; $('again').textContent = !wait ? '한 판 더' : N.offer ? '친구 대답 기다리는 중' : '친구가 없어요'; }
+function againText() { const s = G.coin * G.n, broke = poor(), low = s > purse(0) || s > purse(1), wait = isNet() && (N.offer || !N.peer); $('again').disabled = low || !!wait; $('again').hidden = low; $('back').className = low ? 'go' : ''; $('back').textContent = broke ? `${foeShort()} 숙제 해 주고 돈 벌기` : low ? '판돈 다시 정하기' : '다시 고르기'; $('again').textContent = !wait ? '한 판 더' : N.offer ? '친구 대답 기다리는 중' : '친구가 없어요'; }
 function toSetup() { token++; mode = 'setup'; for (const m of seats) m.userData.mood = 0; G = save; teach = null; $('hide').hidden = true; paint(); $('over').hidden = $('hud').hidden = true; $('setup').hidden = false; wob = null; swing = null; setBend(0); deal(P.layout(save.coin, save.n * 2, P.rng(3))); menu(); resize(); }
 
 /* ---------- 고르기 화면 ---------- */
 const OPT = { with: [['solo', '혼자'], ['pal', '친구랑']], way: [['duo', '한 폰으로 같이'], ['net', '각자 폰으로']], rival: P.RIVALS.map((r, i) => [i, r.name]) };
 const STAKE = [[100, 1], [100, 2], [100, 3], [500, 1], [500, 2], [500, 3]]; // 거는 동전과 개수
 function menu() {
-  let tip = ''; if (solo()) { if (save.wallet < 100) { save.wallet += 500; tip = '심부름값 500원을 받았어요. '; } save.rw = save.rw.map((v, i) => v < 100 ? P.RIVALS[i].purse : v); } // 다 털린 상대는 돈을 채워 온다
+  let tip = ''; if (solo()) { save.rw = save.rw.map((v, i) => v < 100 ? P.RIVALS[i].purse : v); } // 다 털린 상대는 돈을 채워 온다
   else for (const k of duo() ? ['fw', 'fw2'] : ['fw']) if (save[k] < 100) { save[k] = 2000; tip = `${k === 'fw' ? '나는' : '친구는'} 용돈 2,000원을 새로 받았어요. `; if (isNet()) net.send({ t: 'money', money: save.fw }); }
   const lim = Math.min(purse(0), isNet() && !(N.peer && N.money >= 100) ? Infinity : purse(1)); while (save.coin * save.n > lim && (save.n > 1 || save.coin > 100)) { if (save.n > 1) save.n--; else save.coin = 100; } store(); const s = won(save.coin * save.n);
   $('walletk').textContent = duo() ? '나 ' : '내 돈 '; $('wallet').textContent = won(purse(0)) + (duo() ? `, 친구 ${won(save.fw2)}` : '');
@@ -376,9 +377,10 @@ function menu() {
   $('stake').textContent = s; $('stack').innerHTML = `<i style="background-image:url(${coinPic(save.coin, false)})"></i>`.repeat(save.n);
   const b = P.BOOKS.find(k => k.id === look), has = save.own.includes(look), w = Math.round((save.wear[look] || 0) * 100);
   $('booktip').textContent = has ? b.tip : `${b.name}. ${b.tip}`; $('price').hidden = has; $('price').textContent = won(b.price);
+  $('bet').hidden = $('rules').hidden = poor(); if (poor()) $('booktip').textContent = '돈이 다 떨어졌어요. 숙제를 해 주면 벌 수 있어요';
   $('fix').hidden = !solo() || !has || w < 10; $('fix').disabled = save.wallet < P.WEAR.fix; $('fix').textContent = `낡았다. 테이프 ${won(P.WEAR.fix)}`;
   $('rule').textContent = save.rule === 'sweep' ? '싹쓸이' : '따먹기'; $('open').textContent = save.open ? '책 펴고' : '책 덮고'; $('ruletip').textContent = tip || (save.rule === 'sweep' ? '다 뒤집은 사람이 전부 가져감' : '내가 뒤집은 건 내 것');
-  if (!solo() && !has) { $('start').textContent = '혼자 할 때 살 수 있어요'; $('start').disabled = true; } else if (isNet()) { $('start').disabled = !N.peer || N.money < 100 || !!N.offer; $('start').textContent = !N.on ? '방에 들어가면 시작해요' : !N.peer ? '친구를 기다리는 중' : N.offer ? '친구 대답 기다리는 중' : `${s} 걸자고 하기`; }
+  if (poor()) { $('start').textContent = `${foeShort()} 숙제 해 주기`; $('start').disabled = false; } else if (!solo() && !has) { $('start').textContent = '혼자 할 때 살 수 있어요'; $('start').disabled = true; } else if (isNet()) { $('start').disabled = !N.peer || N.money < 100 || !!N.offer; $('start').textContent = !N.on ? '방에 들어가면 시작해요' : !N.peer ? '친구를 기다리는 중' : N.offer ? '친구 대답 기다리는 중' : `${s} 걸자고 하기`; }
   else { $('start').textContent = has ? `${s} 걸고 한 판` : save.wallet >= b.price ? `${b.name} 사기 ${won(b.price)}` : `${won(b.price - save.wallet)} 모자라요`; $('start').disabled = !has && save.wallet < b.price; }
 }
 $('title').textContent = NAME;
@@ -395,16 +397,47 @@ function stake(d) { const at = STAKE.findIndex(v => v[0] === save.coin && v[1] =
 $('less').onclick = () => stake(-1); $('more').onclick = () => stake(1);
 $('rule').onclick = () => { save.rule = save.rule === 'sweep' ? 'take' : 'sweep'; redo('rule'); }; $('open').onclick = () => { save.open = 1 - save.open; redo('open'); };
 $('start').onclick = () => {
+  if (poor()) return openHomework();
   if (save.own.includes(look)) return isNet() ? offer({ book: save.book, open: save.open, rule: save.rule, coin: save.coin, n: save.n, wear: save.wear[save.book] || 0 }) : newMatch();
   const b = P.BOOKS.find(k => k.id === look); if (save.wallet < b.price) return;
   wake(); save.wallet -= b.price; save.own.push(look); save.book = look; store(); shout('새 책!'); tone(1200, .2, .1, 'triangle'); paint(); menu();
 };
 $('fix').onclick = () => { if (save.wallet < P.WEAR.fix) return; save.wallet -= P.WEAR.fix; save.wear[look] = 0; save.fixed[look] = (save.fixed[look] || 0) + 1; store(); paint(); menu(); };
-$('again').onclick = () => isNet() ? offer({ book: G.book, open: G.open, rule: G.rule, coin: G.coin, n: G.n, wear: G.wear[G.book] }) : newMatch(); $('back').onclick = toSetup;
+$('again').onclick = () => isNet() ? offer({ book: G.book, open: G.open, rule: G.rule, coin: G.coin, n: G.n, wear: G.wear[G.book] }) : newMatch(); $('back').onclick = () => { const p = poor(); toSetup(); if (p) openHomework(); };
 let quitArm = false;
 function openMenu() { if ($('menu').open || mode === 'over' || mode === 'setup') return; if (mode === 'charge') cancel(); paused = true; quitArm = false; $('quit').textContent = '기권하기'; $('o-sound').checked = !save.mute; $('o-shake').checked = !save.calm; $('o-guide').checked = save.guide; $('menu').showModal(); }
 $('pause').onclick = openMenu; $('resume').onclick = () => $('menu').close(); $('menu').addEventListener('close', () => { paused = false; showBand(); });
 $('quit').onclick = () => { if (!quitArm) { quitArm = true; $('quit').textContent = '정말 기권할까요? 건 돈을 잃어요'; return; } $('menu').close(); token++; swing = null; teach = null; $('hide').hidden = true; if (isNet()) { if (!N.peer) return finish(0, 0, '판을 접었다'); net.send({ t: 'quit' }); } const w = duo() ? who : 0; finish(w ? 1 : -1, left(w), w ? '친구가 기권했다' : '기권했다'); };
+
+/* ---------- 숙제: 돈이 떨어지면 상대 숙제를 대신 해 준다 ---------- */
+const HW = { list: [], at: 0, got: 0, kind: '', shown: false, t0: 0, ms: 0, keys: 0 }, plain = t => t.normalize('NFC').trim().replace(/\s+/g, ' ');
+const THANKS = ['고마워! 선생님한테는 비밀이다?', '글씨는 내 글씨처럼 썼지?', '…고맙다.'];
+function hwView(v) { for (const k of ['hwpick', 'hwform', 'hwend']) $(k).hidden = k !== v; $('hwquit').hidden = v === 'hwend'; $('hwquit').textContent = v === 'hwpick' ? '나중에 할래' : HW.got ? '여기까지만 하기' : '그만하기'; }
+function openHomework() { wake(); HW.at = HW.got = 0; $('hwt').textContent = `${foeShort()} 숙제`; $('marks').innerHTML = ''; hwView('hwpick'); if (!$('hw').open) $('hw').showModal(); }
+function startHomework(kind) { Object.assign(HW, { kind, list: P.homework(kind, Math.random), at: 0, got: 0, ms: 0, keys: 0 }); $('marks').innerHTML = HW.list.map((_, i) => `<li>${i + 1}</li>`).join(''); $('hw').classList.toggle('math', kind === 'math'); hwView('hwform'); question(); }
+function question() {
+  HW.shown = false; HW.t0 = 0; const { q } = HW.list[HW.at], old = $('hwa'), a = old.cloneNode(); a.readOnly = false; a.value = ''; old.replaceWith(a); // 새 칸으로 갈아 끼워야 한글 마지막 글자가 다음 문제에 따라오지 않는다
+  a.setAttribute('inputmode', HW.kind === 'math' ? 'numeric' : 'text'); a.setAttribute('aria-label', HW.kind === 'math' ? '답' : '따라 쓰기'); a.setAttribute('enterkeyhint', 'done'); a.placeholder = HW.kind === 'math' ? '답' : '여기에 똑같이 써요';
+  a.oninput = () => { HW.t0 = HW.t0 || performance.now(); $('hwtip').textContent = ''; if (HW.kind === 'copy') trace(a.value); }; a.onpaste = a.ondrop = e => e.preventDefault();
+  $('hwtip').textContent = ''; $('hwgo').textContent = HW.kind === 'math' ? '답 쓰기' : '다 썼다'; if (HW.kind === 'math') $('hwq').textContent = q + ' ='; else trace(''); a.focus();
+}
+function trace(v) { // 쓴 만큼 진하게, 틀린 글자는 빨갛게. 지금 쓰는 마지막 글자는 아직 틀렸다고 하지 않는다
+  const t = [...v.normalize('NFC')], box = $('hwq'); box.textContent = ''; [...HW.list[HW.at].q].forEach((c, i) => { const s = document.createElement('span'); s.textContent = c; if (i < t.length) s.className = t[i] === c ? 'ok' : i < t.length - 1 ? 'no' : ''; box.append(s); });
+}
+$('hwform').onsubmit = e => {
+  e.preventDefault(); if (HW.shown) return next(); const { a } = HW.list[HW.at], v = plain($('hwa').value), li = $('marks').children[HW.at]; if (!v) return $('hwa').focus();
+  if (HW.kind === 'copy' && v !== a) { trace(v + ' '); $('hwtip').textContent = '다른 글자가 있어요. 고쳐 써요'; tone(220, .14, .1, 'triangle', 160); return $('hwa').focus(); } // 따라 쓰기는 맞을 때까지 고친다
+  if (HW.kind === 'copy') { HW.ms += performance.now() - HW.t0; HW.keys += P.strokes(a); }
+  if (v === a || (HW.kind === 'math' && /^\d+$/.test(v) && +v === +a)) { li.className = 'ok'; HW.got += P.HOMEWORK.pay; purse(0, P.HOMEWORK.pay); store(); menu(); resize(); tone(4200, .14, .07); next(); }
+  else { li.className = 'no'; HW.shown = true; $('hwa').readOnly = true; $('hwtip').textContent = `틀렸어요. 답은 ${a}`; $('hwgo').textContent = HW.at + 1 < HW.list.length ? '다음 문제' : '숙제 내기'; tone(220, .14, .1, 'triangle', 160); $('hwgo').focus(); }
+};
+function next() {
+  if (++HW.at < HW.list.length) { hwView('hwform'); return question(); }
+  hwView('hwend'); $('hwsay').textContent = HW.got ? THANKS[save.rival] : '다 틀렸잖아! 다시 해 줘.'; $('hwsum').textContent = `${won(HW.got)} 벌었어요` + (HW.keys ? `. 1분에 ${Math.round(HW.keys / Math.max(1, HW.ms) * 60000)}타` : ''); $('hwtake').textContent = HW.got ? '돈 받기' : '다시 풀기'; $('hwtake').focus();
+  if (HW.got) [523, 659, 784].forEach((f, i) => tone(f, .25, .1, 'triangle', f, i * .1));
+}
+for (const b of document.querySelectorAll('[data-hw]')) b.onclick = () => startHomework(b.dataset.hw);
+$('hwtake').onclick = () => HW.got ? $('hw').close() : openHomework(); $('hwquit').onclick = () => $('hw').close(); $('hw').addEventListener('close', () => { menu(); resize(); $('start').focus(); });
 
 /* ---------- 방 코드 대결 ---------- */
 const WAIT = '친구 연결이 끊겼어요. 1분만 기다려 봐요', GONE = { none: '그런 방이 없어요. 번호를 다시 봐요', full: '이미 두 명이 있는 방이에요', gone: '친구가 방에서 나갔어요', net: '연결하지 못했어요. 잠시 뒤 다시 해 봐요' };
@@ -472,7 +505,7 @@ function up() { if (mode !== 'charge') return; power = Math.max(.08, gauge()); $
 const cancel = () => { if (mode === 'charge') { mode = 'aim'; hud(); } };
 $('hit').addEventListener('pointerdown', e => { e.preventDefault(); $('hit').setPointerCapture(e.pointerId); down(); }); $('hit').addEventListener('pointerup', up); $('hit').addEventListener('pointercancel', cancel); $('hit').addEventListener('contextmenu', e => e.preventDefault()); addEventListener('blur', cancel);
 addEventListener('keydown', e => {
-  if (paused) return; if (e.key === 'Escape') { e.preventDefault(); return openMenu(); } // 막지 않으면 같은 Esc가 창을 바로 닫음
+  if (paused || $('hw').open) return; if (e.key === 'Escape') { e.preventDefault(); return openMenu(); } // 막지 않으면 같은 Esc가 창을 바로 닫음
   if (mode !== 'aim' && mode !== 'charge') return; const tag = e.target.id;
   if (e.code === 'Space' && tag !== 'pause' && e.target.name !== 'hand') { e.preventDefault(); if (!e.repeat) down(); }
   if (mode !== 'aim' || tag === 'bend' || e.target.name === 'hand') return;
