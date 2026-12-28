@@ -3,10 +3,10 @@
 교과서를 손바닥으로 쳐서 동전을 넘기는 판치기 웹 게임. 판치기 + 미니, "판 치니?"
 
 - 혼자: 컴퓨터 3명의 주머니를 턴다
-- 친구랑: 한 폰으로 같이, 또는 방 번호로 각자 폰에서(방 서버를 올린 뒤)
+- 친구랑: 2~4명이 한 폰으로 같이, 또는 방 번호로 각자 폰에서
 - 하러 가기: https://minho-nim.github.io/panchini/
 - 내 컴퓨터에서 열기: `npm start` 뒤 http://localhost:5188
-- 시험: `npm test` (물리와 모의 대국)
+- 시험: `npm test` (물리와 모의 대국, 방 서버 자리)
 - 기획과 숫자: [docs/game-design.md](docs/game-design.md)
 
 ## 새 소식
@@ -21,7 +21,7 @@
 | `sim.js` | 물리, 규칙, 상대 판단, 모든 숫자 |
 | `game.js` | 3D 화면, 조작, 소리, 차례 진행 |
 | `net.js` | 방 번호 대결 연결(끊기면 다시 잇기) |
-| `server/` | 방 서버(Cloudflare Workers). 쪽지만 전하고 저장하지 않음 |
+| `server/` | 방 서버(Cloudflare Workers). 정원 4명, 쪽지만 전하고 저장하지 않음. `seats.mjs`는 설치 없이 도는 자리 시험 |
 | `index.html`, `style.css` | 고르기 화면과 점수판 |
 | `img/`, `manifest.webmanifest` | 앱 아이콘과 링크 공유 그림(게임 화면에서 뽑음) |
 | `scripts/coins.py` | 미노피아 원본 그림으로 금속 동전 만들기 |

@@ -27,6 +27,7 @@
   <div class="low">
     <p id="book"><b id="price" hidden></b><span id="booktip" aria-live="polite"></span><button id="fix" hidden></button></p>
     <div id="f-way" class="seg" role="radiogroup" aria-label="방법"></div>
+    <div id="f-many" class="seg" role="radiogroup" aria-label="몇 명"></div>
     <div id="f-room">
       <div id="door"><button id="mk">방 만들기</button><form id="enter"><input id="code" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="off" placeholder="방 번호" aria-label="방 번호 5자리"><button>들어가기</button></form></div>
       <div id="inroom" hidden><b id="roomno"></b><button id="share">링크 보내기</button><button id="leave">나가기</button></div>
@@ -39,7 +40,7 @@
 </section>
 
 <section id="hud" hidden aria-label="경기">
-  <p id="foe"><i id="k1"></i><b id="m1"></b></p>
+  <p id="foe"></p>
   <div id="side"><button id="pause">메뉴</button><p><i>판돈 </i><b id="pot"></b></p></div>
   <p id="talk" hidden></p><div id="chips" role="img"></div>
   <div class="ctl">
@@ -54,7 +55,7 @@
 
 <button id="hide" class="go" hidden><i id="hidet"></i><span>선생님이다! 책 숨기기</span></button>
 <div id="shout" aria-live="assertive"></div>
-<section id="over" hidden role="dialog" aria-labelledby="ot"><div id="won"><h2 id="ot"></h2><div id="loot" aria-hidden="true"></div></div><p id="pay"><span>내 돈 <b id="p0"></b></span><span><i id="k2"></i> <b id="p1"></b></span></p><p id="om"></p><button id="again" class="go">한 판 더</button><button id="back">다시 고르기</button></section>
+<section id="over" hidden role="dialog" aria-labelledby="ot"><div id="won"><h2 id="ot"></h2><div id="loot" aria-hidden="true"></div></div><p id="pay"></p><p id="om"></p><button id="again" class="go">한 판 더</button><button id="back">다시 고르기</button></section>
 <dialog id="menu" aria-labelledby="mt">
   <h2 id="mt">잠깐 멈춤</h2>
   <label class="sw"><input type="checkbox" id="o-sound"><span>소리</span></label>
