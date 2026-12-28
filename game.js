@@ -7,7 +7,7 @@ const won = n => n.toLocaleString('ko-KR') + '원';
 
 /* ---------- 저장 ---------- */
 const KEY = 'panohmino-v1';
-const save = { wallet: 2000, book: 'kor', rival: 0, rule: 'sweep', open: 0, hand: 'palm', own: ['kor'], wear: {}, fixed: {}, wins: {}, coin: 100, n: 2, mute: false, played: 0 };
+const save = { wallet: 2000, book: 'kor', rival: 0, rule: 'sweep', open: 0, hand: 'palm', own: ['kor'], wear: {}, fixed: {}, wins: {}, coin: 100, n: 2, mute: false, calm: false, guide: true, played: 0 };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* 저장 없이도 된다 */ }
 const FRIEND = P.RIVALS.length; // 상대 번호 3 = 한 기기에서 친구와
 if (!Array.isArray(save.own) || !save.own.includes('kor')) save.own = ['kor'];
@@ -176,7 +176,7 @@ const mark = (() => {
 function drape() { const H = P.HANDS[hand], a = mark.geometry.attributes.position, b = mark.userData.base; for (let i = 0; i < a.count; i++) { const x = P.clamp(b[i * 3] * H.rx + aim.x, book.w / 2), z = P.clamp(b[i * 3 + 2] * H.rz + aim.z, book.d / 2); a.array[i * 3] = x; a.array[i * 3 + 1] = topY + bendH(x, z) + .07; a.array[i * 3 + 2] = z; } a.needsUpdate = true; mark.geometry.computeBoundingSphere(); }
 // 먼지
 const dust = []; const dustGeo = new T3.SphereGeometry(.16, 6, 5);
-function puff(x, z) { if (calm) return; for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, d = new T3.Mesh(dustGeo, new T3.MeshBasicMaterial({ color: '#fff4dc', transparent: true })); d.position.set(x + Math.cos(a) * 3, topY + .3, z + Math.sin(a) * 4.2); d.userData = { v: [Math.cos(a) * (9 + Math.random() * 8), 5 + Math.random() * 9, Math.sin(a) * (9 + Math.random() * 8)], t: 0 }; scene.add(d); dust.push(d); } }
+function puff(x, z) { if (quiet()) return; for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, d = new T3.Mesh(dustGeo, new T3.MeshBasicMaterial({ color: '#fff4dc', transparent: true })); d.position.set(x + Math.cos(a) * 3, topY + .3, z + Math.sin(a) * 4.2); d.userData = { v: [Math.cos(a) * (9 + Math.random() * 8), 5 + Math.random() * 9, Math.sin(a) * (9 + Math.random() * 8)], t: 0 }; scene.add(d); dust.push(d); } }
 
 /* ---------- 소리 ---------- */
 let ac;
@@ -189,10 +189,26 @@ function clink(c, v) { const t = performance.now(); if (t - lastClink < 28) retu
 /* ---------- 경기 ---------- */
 let mode = 'setup', coins = [], meshes = [], who = 0, teach = null, taught = false, took = [0, 0], turns = 0, first = 0, before = null, token = 0;
 const aim = { x: 4.6, z: 1.5 }; let hand = save.hand, bend = 0, power = 0, charge0 = 0, swing = null, acc = 0, slow = 0, shake = 0;
-const later = (ms, fn) => { const t = token; setTimeout(() => t === token && fn(), ms); };
+let paused = false, timers = [], aimed = false, band = null, bandJob = 0; const quiet = () => calm || save.calm;
+const later = (ms, fn) => timers.push({ t: ms / 1000, token, fn }); // 멈추면 같이 멈추는 타이머
+// 동전 위로 떠오르는 짧은 말
+function float(text, x, z, cls = '') { const v = new T3.Vector3(x, topY + 1, z).project(cam), e = document.createElement('span'); e.className = 'fl ' + cls; e.textContent = text; e.style.left = P.clamp(v.x, .82) * 50 + 50 + '%'; e.style.top = 50 - v.y * 50 + '%'; document.body.append(e); setTimeout(() => e.remove(), 1300); }
+function showBand() { // 연습 눈금: 자리·구부리기·손을 바꾼 뒤 잠깐 있다 계산
+  clearTimeout(bandJob); $('band').hidden = true; if (mode !== 'aim' || !save.guide || !aimed) return;
+  bandJob = setTimeout(() => { if (mode !== 'aim') return; band = P.sweet(coins, book, { x: aim.x, z: aim.z, bend, hand }, P.rng(1)); $('band').hidden = !band; if (band) { $('band').style.left = band[0] * 100 + '%'; $('band').style.width = (band[1] - band[0]) * 100 + '%'; } coach(); }, 140);
+}
+function coach() { // 지금 할 일 한 줄
+  if (save.played >= 3 || mode !== 'aim') return; const near = coins.some(c => !P.isBack(c) && Math.hypot((c.p[0] - aim.x) / P.HANDS[hand].rx, (c.p[2] - aim.z) / P.HANDS[hand].rz) < 1);
+  $('hint').textContent = !aimed ? '책에서 동전 바로 옆을 눌러요' : near && !band ? '손에 눌린 동전은 안 넘어가요. 조금 비켜요' : !band && save.guide ? '동전에 더 가까이 대 봐요' : save.guide ? '버튼을 꾹 누르고 노란 칸에서 놓아요' : '버튼을 꾹 눌렀다 놓아요';
+}
 function deal(list) { for (const m of meshes) scene.remove(m); coins = list; meshes = coins.map(coinMesh); }
 function shout(t) { const e = $('shout'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
-function chips() { $('chips').innerHTML = coins.map(c => P.isBack(c) ? `<i class="b">${c.val}</i>` : '<i>앞</i>').join(''); }
+let art = {};
+function chips() {
+  const f = v => art[v] = art[v] || [face(v, false).toDataURL(), face(v, true).toDataURL()], b = coins.filter(P.isBack).length;
+  $('chips').innerHTML = coins.map(c => `<i style="background-image:url(${f(c.val)[+P.isBack(c)]})"></i>`).join(''); $('chips').setAttribute('aria-label', `동전 ${coins.length}개 중 ${b}개 넘어감`);
+  $('pot').textContent = save.rule === 'take' ? `남은 동전 ${coins.length}개` : `${b}/${coins.length} 넘김 · 판돈 ${won(coins.length * save.coin)}`;
+}
 function hud() {
   const mine = who === 0, s = save.rule === 'take' ? ` ${took[0]} : ${took[1]}` : '';
   $('turn').textContent = (mine ? '내 차례' : rivalName() + ' 차례') + s; $('turn').className = mine ? '' : 'foe';
@@ -206,7 +222,7 @@ function newMatch() {
 function setBend(v) { bend = v; $('bend').value = Math.round(v * 100); $('bendv').textContent = v > .04 ? `볼록 ${Math.round(v * 100)}` : v < -.04 ? `오목 ${Math.round(-v * 100)}` : '책 구부리기'; }
 function begin() {
   turns++; setBend(0); power = 0; if (human(who)) hand = save.hand;
-  if (human(who)) { mode = 'aim'; if (save.rival !== FRIEND && !taught && turns > 1 && rand() < .16) later(900 + rand() * 1500, teacher); $('hint').textContent = save.played < 3 ? (turns < 3 ? '동전 바로 옆을 누르고, 힘은 반쯤에서 놓아 보세요' : '이미 넘어간 동전은 손으로 덮으면 안 뒤집혀요') : ''; hud(); return; }
+  if (human(who)) { mode = 'aim'; if (save.rival !== FRIEND && !taught && turns > 1 && rand() < .16) later(900 + rand() * 1500, teacher); aimed = turns > 2 && save.rival !== FRIEND; band = null; $('hint').textContent = ''; hud(); coach(); showBand(); return; }
   mode = 'ai'; $('hint').textContent = turns < 3 ? `“${P.RIVALS[save.rival].say}”` : ''; hud();
   later(500, () => { const s = P.think(coins, book, save.rule, save.rival, rand); hand = s.hand; aim.x = s.x; aim.z = s.z; setBend(s.bend); later(800, () => { power = s.power; strike(); }); });
 }
@@ -222,11 +238,12 @@ function strike() { mode = 'swing'; swing = { t: 0 }; $('hint').textContent = ''
 function impact() {
   before = coins.map(P.clone); P.slap(coins, book, { x: aim.x, z: aim.z, power, bend, hand }, rand); bang(power);
   save.wear[save.book] = Math.min(1, (save.wear[save.book] || 0) + P.WEAR.hit * power * power); book.el = P.prep(save.book, save.open, save.wear[save.book]).el; puff(aim.x, aim.z);
-  if (navigator.vibrate && human(who) && !save.mute) navigator.vibrate(20 + power * 40);
-  shake = calm ? 0 : power * .9; wob = { x: aim.x, z: aim.z, a: Math.min(topY * .6, .3 + power * .7) }; bend = 0; mode = 'sim'; acc = 0; slow = calm ? 0 : .07;
+  if (navigator.vibrate && human(who) && !quiet()) navigator.vibrate(20 + power * 40);
+  shake = quiet() ? 0 : power * power * 1.3; wob = { x: aim.x, z: aim.z, a: Math.min(topY * .6, .3 + power * .7) }; bend = 0; mode = 'sim'; acc = 0; slow = quiet() ? 0 : .03 + power * .07;
 }
 function resolve() {
   mode = 'wait'; const j = P.judge(before, coins, save.rule); setBend(0); chips();
+  coins.forEach((c, i) => { if (c.off) float('툭', P.clamp(c.p[0], book.w / 2), P.clamp(c.p[2], book.d / 2), 'bad'); else if (P.isBack(c) && !P.isBack(before[i])) float(save.rule === 'take' && !j.foul ? '+' + won(c.val) : '넘어감!', c.p[0], c.p[2]); else if (!P.isBack(c) && P.isBack(before[i])) float('도로 앞', c.p[0], c.p[2], 'bad'); });
   if (j.sweep) { shout(turns === 1 ? '한 방에!' : '싹쓸이!'); later(1300, () => finish(who === 0 ? 1 : -1, save.coin * save.n)); return; }
   if (j.foul) {
     shout('낙!'); tone(180, .4, .2, 'triangle', 80);
@@ -236,7 +253,11 @@ function resolve() {
     took[who] += j.won.length; shout(j.won.length > 1 ? `${j.won.length}개 땄다!` : '땄다!'); [0, .08, .16].forEach((a, i) => tone(1200 + i * 400, .18, .1, 'triangle', 1200 + i * 400, a));
     later(900, () => { deal(coins.filter((c, i) => !j.won.includes(i))); if (!coins.length) { const d = took[0] - save.n; finish(Math.sign(d), Math.abs(d) * save.coin); } else pass(); }); return;
   }
-  const f = coins.filter(P.isBack).length - before.filter(P.isBack).length; if (save.rule === 'sweep' && f > 0) shout(`${f}개 넘어갔다`);
+  const f = coins.filter(P.isBack).length - before.filter(P.isBack).length; if (human(who) && f <= 0) { // 왜 안 넘어갔는지
+    const k = coins.filter(c => !c.held && !P.isBack(c)), m = Math.max(0, ...k.map(c => c.turns || 0));
+    $('hint').textContent = !k.length ? '동전이 다 손에 눌렸어요' : m < .3 ? '살짝 들썩였어요. 더 가까이, 더 세게' : m > .7 ? '너무 세서 한 바퀴 돌았어요' : '아깝다! 거의 넘어갈 뻔했어요';
+    later(1300, pass); return;
+  }
   later(f > 0 ? 800 : 350, pass);
 }
 const pass = () => { who = 1 - who; begin(); };
@@ -245,6 +266,8 @@ function finish(r, amt, why) {
   mode = 'over'; save.played++; if (r > 0) save.wins[save.book] = (save.wins[save.book] || 0) + 1; save.wallet = Math.max(0, save.wallet + r * amt); store();
   $('ot').textContent = r > 0 ? '이겼다!' : r < 0 ? why || '다 털렸다' : '비겼다'; $('om').textContent = `${r > 0 && save.wins[save.book] === 3 ? '표지에 낙서가 생겼어요! ' : ''}${r > 0 ? won(amt) + ' 땄어요. ' : r < 0 ? won(amt) + ' 잃었어요. ' : ''}주머니에 ${won(save.wallet)}`;
   if (r > 0) [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, .12, 'triangle', f, i * .1));
+  const nb = P.BOOKS.filter(b => !save.own.includes(b.id)).sort((a, b) => a.price - b.price)[0];
+  if (nb) $('om').textContent += save.wallet >= nb.price ? `. ${nb.name} 책을 살 수 있어요!` : `. ${nb.name} 책까지 ${won(nb.price - save.wallet)}`;
   $('again').disabled = save.coin * save.n > save.wallet; $('over').hidden = false; $(save.coin * save.n > save.wallet ? 'back' : 'again').focus();
 }
 function toSetup() { token++; mode = 'setup'; teach = null; $('hide').hidden = true; paint(); $('over').hidden = $('hud').hidden = true; $('setup').hidden = false; wob = null; swing = null; setBend(0); deal(P.layout(save.coin, save.n * 2, P.rng(3))); menu(); resize(); }
@@ -257,14 +280,17 @@ function menu() {
   for (const k in OPT) for (const i of document.querySelectorAll(`[name=${k}]`)) { i.checked = i.value === String(save[k]); if (k === 'coin') i.disabled = !free && +i.value > save.wallet; if (k === 'n') i.disabled = !free && i.value * save.coin > save.wallet; }
   for (const i of document.querySelectorAll('[name=book]')) i.checked = i.value === look;
   const b = P.BOOKS.find(k => k.id === look), has = save.own.includes(look), w = Math.round((save.wear[look] || 0) * 100);
-  $('booktip').textContent = `${b.name}: ${b.tip}${has && w ? ` · 낡음 ${w}%` : ''}`; $('fix').hidden = !has || w < 10; $('fix').disabled = save.wallet < P.WEAR.fix; $('fix').textContent = `테이프로 고치기 ${won(P.WEAR.fix)}`;
+  $('booktip').textContent = b.tip; const bar = (t, v, bad) => `<div><dt>${t}</dt><dd${bad ? ' class="bad"' : ''}><i style="width:${Math.round(Math.min(1, v) * 100)}%"></i></dd></div>`;
+  $('stats').innerHTML = bar('튀는 힘', (b.el * (1 - P.WEAR.loss * w / 100) - .55) / .65) + bar('울림', b.fall / 15) + bar('낡음', w / 100, true);
+  const pick = k => OPT[k].find(o => String(o[0]) === String(save[k]))[1]; $('sum').textContent = `${pick('rule')}, ${pick('open')}, ${pick('coin')} ${pick('n')}씩`; $('fix').hidden = !has || w < 10; $('fix').disabled = save.wallet < P.WEAR.fix; $('fix').textContent = `테이프로 고치기 ${won(P.WEAR.fix)}`;
   $('start').textContent = has ? '판 벌이기' : save.wallet >= b.price ? `${b.name} 사기 ${won(b.price)}` : `${won(b.price - save.wallet)} 더 모으면 살 수 있어요`; $('start').disabled = !has && save.wallet < b.price;
   $('opentip').textContent = save.open ? '넓어서 잘 안 떨어져요. 가운데 골 너머로는 힘이 약하게 가요' : '기본 판치기예요. 표지가 잘 튀어요'; $('ruletip').textContent = save.rule === 'sweep' ? '동전을 모두 숫자 면으로 만든 사람이 판돈을 다 가져가요' : '내가 넘긴 동전은 바로 내 것, 많이 딴 쪽이 이겨요';
 }
 $('title').textContent = NAME;
+$('more').addEventListener('toggle', () => { if ($('more').open) $('more').scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' }); });
 document.querySelector('.books').innerHTML = P.BOOKS.map(b => `<label><input type="radio" name="book" value="${b.id}" aria-label="${b.name}"><span></span><em></em></label>`).join('');
 document.querySelector('.hands').innerHTML = Object.entries(P.HANDS).map(([k, h]) => `<label><input type="radio" name="hand" value="${k}"><span>${h.name}</span></label>`).join('');
-document.querySelector('.hands').addEventListener('change', e => { hand = save.hand = e.target.value; store(); });
+document.querySelector('.hands').addEventListener('change', e => { hand = save.hand = e.target.value; store(); showBand(); });
 let look = save.book; // 구경 중인 책(아직 안 산 책일 수 있음)
 for (const k in OPT) document.querySelector(`#f-${k} .seg`).innerHTML = OPT[k].map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"><span>${t}</span></label>`).join('');
 function paint() { P.BOOKS.forEach((b, i) => { covers[b.id] = cover(b); document.querySelectorAll('.books span')[i].replaceChildren(covers[b.id]); const L = document.querySelectorAll('.books label')[i], has = save.own.includes(b.id); L.classList.toggle('lock', !has); L.querySelector('em').textContent = has ? b.name.slice(-2) : b.price.toLocaleString('ko-KR'); }); for (const k in coinMat) delete coinMat[k]; setBook(mode === 'setup' ? look : save.book); }
@@ -276,28 +302,32 @@ $('start').onclick = () => {
 };
 $('fix').onclick = () => { if (save.wallet < P.WEAR.fix) return; save.wallet -= P.WEAR.fix; save.wear[look] = 0; save.fixed[look] = (save.fixed[look] || 0) + 1; store(); paint(); menu(); };
 $('again').onclick = newMatch; $('back').onclick = toSetup;
-let quitArm = 0; $('quit').onclick = () => { if (mode === 'over') return; if (performance.now() - quitArm < 2500) { quitArm = 0; $('quit').textContent = '기권'; token++; swing = null; teach = null; $('hide').hidden = true; finish(save.rival === FRIEND && who ? 1 : -1, Math.max(0, save.n - (save.rule === 'take' ? took[0] : 0)) * save.coin); } else { quitArm = performance.now(); $('quit').textContent = '정말 기권?'; setTimeout(() => $('quit').textContent = '기권', 2500); } };
-const muteUi = () => { $('mute').textContent = save.mute ? '소리 켜기' : '소리 끄기'; $('mute').setAttribute('aria-pressed', save.mute); }; $('mute').onclick = () => { save.mute = !save.mute; store(); muteUi(); }; muteUi();
+let quitArm = false;
+function openMenu() { if ($('menu').open || mode === 'over' || mode === 'setup') return; if (mode === 'charge') cancel(); paused = true; quitArm = false; $('quit').textContent = '기권하기'; $('o-sound').checked = !save.mute; $('o-shake').checked = !save.calm; $('o-guide').checked = save.guide; $('menu').showModal(); }
+$('pause').onclick = openMenu; $('resume').onclick = () => $('menu').close(); $('menu').addEventListener('close', () => { paused = false; showBand(); });
+$('quit').onclick = () => { if (!quitArm) { quitArm = true; $('quit').textContent = '정말 기권할까요? 건 돈을 잃어요'; return; } $('menu').close(); token++; swing = null; teach = null; $('hide').hidden = true; finish(save.rival === FRIEND && who ? 1 : -1, Math.max(0, save.n - (save.rule === 'take' ? took[0] : 0)) * save.coin, '기권했다'); };
+$('o-sound').onchange = e => { save.mute = !e.target.checked; store(); }; $('o-shake').onchange = e => { save.calm = !e.target.checked; store(); }; $('o-guide').onchange = e => { save.guide = e.target.checked; store(); };
 
 /* ---------- 조작 ---------- */
 const ray = new T3.Raycaster(), pt = new T3.Vector2(), plane = new T3.Plane(new T3.Vector3(0, 1, 0), 0), hitp = new T3.Vector3(); let drag = false;
 function setAim(x, z) { aim.x = P.clamp(x, book.w / 2 - 1); aim.z = P.clamp(z, book.d / 2 - 1); }
-function point(e) { pt.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(pt, cam); plane.constant = -topY; if (ray.ray.intersectPlane(plane, hitp)) setAim(hitp.x, hitp.z); }
+function point(e) { pt.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(pt, cam); plane.constant = -topY; if (ray.ray.intersectPlane(plane, hitp)) { aimed = true; setAim(hitp.x, hitp.z); showBand(); } }
 $('view').addEventListener('pointerdown', e => { if (mode !== 'aim') return; drag = true; $('view').setPointerCapture(e.pointerId); point(e); });
 $('view').addEventListener('pointermove', e => { if (drag && mode === 'aim') point(e); });
 for (const n of ['pointerup', 'pointercancel']) $('view').addEventListener(n, () => drag = false);
-$('bend').addEventListener('input', () => { if (mode === 'aim') setBend($('bend').value / 100); });
+$('bend').addEventListener('input', () => { if (mode === 'aim') { setBend($('bend').value / 100); showBand(); } });
 const gauge = () => { const t = ((performance.now() - charge0) / 1100) % 2; return t < 1 ? t : 2 - t; };
 function down() { if (mode !== 'aim') return; wake(); mode = 'charge'; charge0 = performance.now(); hud(); }
-function up() { if (mode !== 'charge') return; power = Math.max(.08, gauge()); $('last').hidden = false; $('last').style.left = power * 100 + '%'; strike(); }
+function up() { if (mode !== 'charge') return; power = Math.max(.08, gauge()); $('last').hidden = false; $('last').style.left = `calc(${power * 100}% - 2px)`; strike(); }
 const cancel = () => { if (mode === 'charge') { mode = 'aim'; hud(); } };
 $('hit').addEventListener('pointerdown', e => { e.preventDefault(); $('hit').setPointerCapture(e.pointerId); down(); }); $('hit').addEventListener('pointerup', up); $('hit').addEventListener('pointercancel', cancel); $('hit').addEventListener('contextmenu', e => e.preventDefault()); addEventListener('blur', cancel);
 addEventListener('keydown', e => {
+  if (paused) return; if (e.key === 'Escape') { e.preventDefault(); return openMenu(); } // 막지 않으면 같은 Esc가 창을 바로 닫음
   if (mode !== 'aim' && mode !== 'charge') return; const tag = e.target.id;
-  if (e.code === 'Space' && !['mute', 'quit'].includes(tag) && e.target.name !== 'hand') { e.preventDefault(); if (!e.repeat) down(); }
+  if (e.code === 'Space' && tag !== 'pause' && e.target.name !== 'hand') { e.preventDefault(); if (!e.repeat) down(); }
   if (mode !== 'aim' || tag === 'bend' || e.target.name === 'hand') return;
-  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d) { e.preventDefault(); setAim(aim.x + d[0] * .5, aim.z + d[1] * .5); }
-  if (e.code === 'KeyQ') setBend(Math.max(-1, bend - .1)); if (e.code === 'KeyE') setBend(Math.min(1, bend + .1));
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d) { e.preventDefault(); aimed = true; setAim(aim.x + d[0] * .5, aim.z + d[1] * .5); showBand(); }
+  if (e.code === 'KeyQ' || e.code === 'KeyE') { setBend(P.clamp(bend + (e.code === 'KeyQ' ? -.1 : .1), 1)); showBand(); }
 });
 addEventListener('keyup', e => { if (e.code === 'Space' && mode === 'charge') { e.preventDefault(); up(); } });
 
@@ -308,7 +338,7 @@ function resize() {
   const r = id => { const b = $(id).getBoundingClientRect(); return b; };
   let x0 = 0, y0 = 0, x1 = W, y1 = H; // 책이 보여야 하는 빈자리
   if (!$('setup').hidden) { const b = r('setup'); if (b.width < W * .9) x0 = b.right; else y1 = b.top; }
-  else { y0 = document.querySelector('.top').getBoundingClientRect().bottom; y1 = document.querySelector('.ctl').getBoundingClientRect().top; }
+  else { y0 = document.querySelector('.top').getBoundingClientRect().bottom; const c = document.querySelector('.ctl').getBoundingClientRect(); if (c.left > W * .45) x1 = c.left; else y1 = c.top; }
   const w = Math.max(80, x1 - x0), h = Math.max(80, y1 - y0); cam.aspect = W / H;
   const t = Math.tan(cam.fov * Math.PI / 360), need = Math.max((book.d * .88 + 5) / 2 / (t * h / H), (book.w + 4) / 2 / (t * cam.aspect * w / W) + 5);
   camAt.set(0, .86, .51).normalize().multiplyScalar(need); cam.position.copy(camAt); cam.lookAt(0, 0, 0);
@@ -319,7 +349,8 @@ addEventListener('resize', resize);
 /* ---------- 매 화면 ---------- */
 let lastT = performance.now(); const up3 = new T3.Vector3(0, 1, 0), nv = new T3.Vector3(), tilt = new T3.Quaternion();
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(.04, (now - lastT) / 1000); lastT = now;
+  requestAnimationFrame(frame); const dt = paused ? 0 : Math.min(.04, (now - lastT) / 1000); lastT = now;
+  timers = timers.filter(t => t.token === token); for (const t of [...timers]) { t.t -= dt; if (t.t <= 0 && !paused) { timers.splice(timers.indexOf(t), 1); if (t.token === token) t.fn(); } }
   if (teach !== null) { teach -= dt; $('hidet').style.transform = `scaleX(${Math.max(0, teach / TEACH)})`; if (teach <= 0) caught(); }
   bendNow += (bend - bendNow) * (1 - Math.exp(-dt * (mode === 'sim' ? 45 : 14)));
   if (wob) { wob.a *= Math.exp(-dt * 9); if (wob.a < .01) wob = null; }

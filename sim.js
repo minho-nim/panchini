@@ -64,12 +64,13 @@
     for (const c of coins) {
       const dx = c.p[0] - shot.x, dz = c.p[2] - shot.z, d = Math.hypot(dx, dz) || 0.01;
       const e = Math.hypot(dx / H.rx, dz / H.rz);
-      c.held = e < 1;
+      c.held = e < 1; c.turns = 0;
       if (c.held) continue;
       const gap = d * (1 - 1 / e), ux = dx / d, uz = dz / d;
       const n = CFG.noise * (1 + up), j = () => 1 + (rand() * 2 - 1) * n;
       const vy = CFG.slap * H.pow * (c.p[0] * shot.x < 0 ? book.gutter || 1 : 1) * shot.power * book.el * (1 + 0.28 * up - 0.12 * dn) * Math.exp(-gap / (book.fall * H.fall)) * Math.pow(5.4 / c.m, 0.08) * j();
       if (vy < 12) continue;
+      c.turns = vy * vy * 2 * CFG.spin / (CFG.g * 6.283); // 공중에서 도는 바퀴 수(예상)
       const w = vy * CFG.spin * j(), a = (rand() - 0.5) * 0.3 * (1 + up);
       const ax = ux * Math.cos(a) - uz * Math.sin(a), az = ux * Math.sin(a) + uz * Math.cos(a);
       c.v = [ax * vy * CFG.push + Math.sign(c.p[0]) * up * 9 - c.p[0] * dn * 2.6, vy, az * vy * CFG.push - c.p[2] * dn * 0.8];
@@ -154,6 +155,17 @@
     for (let t = 0; t < 6 && busy(cs); t += dt) step(cs, book, dt);
     return cs;
   }
+  // 이 자리에서 한 동전이 잘 넘어가는 힘의 범위(연습 눈금)
+  function sweet(coins, book, shot, rand) {
+    const t = coins.filter(c => !isBack(c)).sort((a, b) => Math.hypot(a.p[0] - shot.x, a.p[2] - shot.z) - Math.hypot(b.p[0] - shot.x, b.p[2] - shot.z)), H = HANDS[shot.hand] || HANDS.palm;
+    const c = t.find(k => Math.hypot((k.p[0] - shot.x) / H.rx, (k.p[2] - shot.z) / H.rz) >= 1); if (!c) return null;
+    let best = null, from = null;
+    for (let p = 30; p <= 105; p += 5) {
+      let ok = 0; if (p <= 100) for (let k = 0; k < 5; k++) { const r = run([c], book, { ...shot, power: p / 100 }, rand, 1 / 160)[0]; if (!r.off && isBack(r)) ok++; }
+      if (ok >= 3) { if (from === null) from = p; } else if (from !== null) { if (!best || p - from > best[1] - best[0]) best = [from, p]; from = null; }
+    }
+    return best && [(best[0] - 2) / 100, (best[1] - 3) / 100];
+  }
   function freeSpot(coins, r, rand) {
     let best = [0, 0], bd = -1;
     for (let i = 0; i < 30; i++) {
@@ -199,5 +211,5 @@
     return { hand: best.hand, x: clamp(best.x + e() * L.aim, book.w / 2 - 1), z: clamp(best.z + e() * L.aim, book.d / 2 - 1), power: Math.min(1, Math.max(0.15, best.power + e() * L.pw)), bend: best.bend };
   }
   const clamp = (v, m) => Math.max(-m, Math.min(m, v));
-  root.Pan = { CFG, HANDS, WEAR, prep, BOOKS, COINS, RIVALS, T, rng, axis, clone, slap, step, busy, run, layout, freeSpot, makeCoin, isBack, judge, think, clamp };
+  root.Pan = { CFG, HANDS, WEAR, prep, BOOKS, COINS, RIVALS, T, rng, axis, clone, slap, step, busy, run, sweet, layout, freeSpot, makeCoin, isBack, judge, think, clamp };
 })(typeof window === 'undefined' ? globalThis : window);

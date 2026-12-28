@@ -12,6 +12,7 @@ const held = P.run([P.makeCoin(100, 0, 0)], P.BOOKS[0], { x: 1, z: 1, power: 1, 
 const lift = (book, hand, gap, x0 = 0) => { const c = P.makeCoin(100, x0, 0); P.slap([c], book, { x: x0 - P.HANDS[hand].rx - gap, z: 0, power: .7, bend: 0, hand }, () => .5); return c.v[1]; };
 const K = P.prep('kor'); assert(lift(K, 'blade', .3) > lift(K, 'palm', .3) && lift(K, 'cup', 6) > lift(K, 'palm', 6) && lift(K, 'palm', 6) > lift(K, 'blade', 6), '손 모양 차이');
 const O = P.prep('kor', true); assert(lift(O, 'palm', 1, 1) < lift(O, 'palm', 1, 8) * .7, '펼친 책 골'); assert(lift(P.prep('kor', false, 1), 'palm', 1) < lift(K, 'palm', 1), '낡은 책');
+{ const cs = [P.makeCoin(100, 0, 0)], shot = { x: -4, z: 0, bend: 0, hand: 'palm' }, b = P.sweet(cs, K, shot, R); assert(b && b[0] > .25 && b[1] <= 1.02 && b[0] < b[1], '연습 눈금'); let ok = 0; for (let i = 0; i < 60; i++) { const r = P.run(cs, K, { ...shot, power: (b[0] + b[1]) / 2 }, R)[0]; if (!r.off && P.isBack(r)) ok++; } console.log('연습 눈금', b, '가운데 힘 성공', pct(ok, 60)); assert(ok > 30, '눈금 가운데면 절반 넘게 넘어가야 함'); }
 // 3. 모의 대국: 끝나는지, 실력 차이가 나는지
 function match(book, rule, n, lv, first) {
   let cs = P.layout(100, n * 2, R), who = first, got = [0, 0];
