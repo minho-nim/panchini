@@ -38,14 +38,14 @@ function cv(w, h, draw) { const c = document.createElement('canvas'); c.width = 
 const F = '"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif', FM = '"Nanum Myeongjo","AppleMyungjo",Batang,serif', FP = '"Nanum Pen Script",' + F;
 const pic = u => { const i = new Image(); i.src = u; return i; }, kids = [0, 1, 2, 3].map(i => pic(`img/seat-${i}.webp`)); // 표지 삽화: 건너편 친구들과 같은 미노피아 그림(scripts/people.py)
 // 요즘 교과서처럼: 밝은 바탕, 큰 과목명, 학년 동그라미, 둥근 삽화 칸, 이름 칸, 출판사. 출판사는 지어낸 이름이다. 실제 출판사·기관 로고는 쓰지 않는다
-const BOOKLOOK = { // 바탕, 진한 색, 삽화 칸 색, 삽화 친구, 단원
-  kor: ['#fff6dc', '#ea8a12', '#ffe3a6', [3, 0], '3. 생각을 전해요'],
-  math: ['#e8f3fd', '#2470d4', '#cfe5fb', [1], '4. 비와 비율'],
-  atlas: ['#eaf6ee', '#1f8f5c', '#cdebd7', [3], '2. 우리 지역의 모습'],
-  music: ['#fdebf2', '#d4407a', '#f9d2e1', [2], '1. 노래로 하나 되어'],
-  pe: ['#fff0e8', '#e8572a', '#ffd9c7', [0], '5. 몸으로 겨루기'],
-  dict: ['#eeebfc', '#5b48c9', '#dcd6fa', [1], 'A부터 Z까지'],
-  sat: ['#f4f2ea', '#3a3a40', '#e2e0d8', [2], '동전 영역']
+const BOOKLOOK = { // 바탕(꽉 찬 색), 진한 색(글씨 테두리·딱지), 펼친 쪽 삽화 칸 색, 삽화 친구, 단원. 2022 개정 초등 5·6학년 교과서 표지를 보고 맞췄다
+  kor: ['#33a56f', '#16603f', '#d3eedf', [3, 0], '3. 생각을 전해요'],
+  math: ['#f2a41c', '#8a5304', '#fde6bd', [1], '4. 비와 비율'],
+  atlas: ['#2aa3d8', '#0f5a7d', '#d2ecf8', [3], '2. 우리 지역의 모습'],
+  music: ['#e65590', '#8c1f4d', '#fadbe8', [2], '1. 노래로 하나 되어'],
+  pe: ['#ee5a2c', '#8a2a0c', '#fddccf', [0], '5. 몸으로 겨루기'],
+  dict: ['#6a52d1', '#33227f', '#e2dcfa', [1], 'A부터 Z까지'],
+  sat: ['#3a3a40', '#3a3a40', '#e2e0d8', [2], '동전 영역']
 };
 const round = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 const kid = (g, i, x, y, s) => { const k = kids[i]; if (!k.naturalWidth) return; const c = k.naturalHeight * .79; g.drawImage(k, 0, 0, k.naturalWidth, c, x - s / 2, y - s * .79, s, s * .79); }; // 아래쪽 들고 있는 기기는 잘라 낸다
@@ -85,21 +85,23 @@ const PROP = { // 삽화 칸 안의 과목 소품. x, y, w, h는 칸
   }
 };
 const cover = b => cv(512, Math.round(512 * b.d / b.w), (g, w, h) => {
-  const [bg, ink, pane, who] = BOOKLOOK[b.id];
+  const [bg, ink, , who] = BOOKLOOK[b.id];
   if (b.plain) { COVER_SAT(g, w, h); } else {
-    g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = '#2a2622'; g.textBaseline = 'top'; g.font = `700 24px ${F}`; g.fillText('초등학교', 40, 34);
-    const n = b.name.length, z = n > 4 ? 70 : n > 3 ? 86 : 124; g.font = `700 ${z}px ${F}`; g.fillText(b.name, 34, 66 + (124 - z) * .5);
-    g.fillStyle = ink; g.beginPath(); g.arc(w - 70, 70, 44, 0, 7); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${b.id === 'dict' ? 30 : 38}px ${F}`; g.fillText(b.id === 'dict' ? '초등' : '5-2', w - 70, 72); g.textAlign = 'left';
-    const px = 30, py = h * .33, pw = w - 52, ph = h * .5; g.save(); round(g, px, py, pw, ph, 26); g.fillStyle = pane; g.fill(); g.clip(); PROP[b.id](g, px, py, pw, ph, ink);
-    who.forEach((i, k) => kid(g, i, px + pw - (who.length > 1 ? 105 + k * 175 : 130), py + ph, who.length > 1 ? 280 : 340)); g.restore();
-    const ny = h * .87; g.fillStyle = '#2a2622'; g.textBaseline = 'alphabetic'; g.font = `700 21px ${F}`; g.fillText('5학년', 40, ny + 22); g.fillText('반', 166, ny + 22); g.fillText('이름', 206, ny + 22); g.strokeStyle = '#2a262266'; g.lineWidth = 1.5; for (const [a, d] of [[112, 160], [258, 380]]) { g.beginPath(); g.moveTo(a, ny + 27); g.lineTo(d, ny + 27); g.stroke(); }
-    g.fillStyle = '#2b3f8c'; g.font = `34px ${FP}`; g.fillText('3', 128, ny + 22); g.fillText('미노', 285, ny + 22); // 볼펜으로 쓴 반과 이름
-    g.fillStyle = ink; g.fillRect(w - 158, h - 44, 22, 22); g.fillStyle = '#fff'; g.font = `700 16px ${F}`; g.textAlign = 'center'; g.fillText('판', w - 147, h - 27); g.textAlign = 'left'; g.fillStyle = '#2a2622'; g.font = `700 17px ${F}`; g.fillText('판치니출판', w - 128, h - 26);
+    g.fillStyle = bg; g.fillRect(0, 0, w, h); g.textBaseline = 'middle'; g.font = `700 19px ${F}`; // 요즘 교과서: 꽉 찬 바탕색, 가운데 큰 그림, 아래쪽에 과목과 학년
+    g.fillStyle = '#fff'; round(g, 34, 28, 96, 32, 6); g.fill(); g.fillStyle = ink; g.fillText('초등학교', 46, 45); g.fillStyle = ink; round(g, 136, 28, 116, 32, 6); g.fill(); g.fillStyle = '#fff'; g.fillText('5~6학년군', 148, 45);
+    const sx = 50, sy = 84, sw = w - 88, sh = h - sy - 200; g.fillStyle = '#0000002e'; round(g, sx + 9, sy + 12, sw, sh, 6); g.fill(); // 종이 한 장에 과목 장면을 펼친다
+    g.save(); g.beginPath(); g.moveTo(sx + 6, sy); g.lineTo(sx + sw - 58, sy); g.lineTo(sx + sw, sy + 58); g.lineTo(sx + sw, sy + sh); g.lineTo(sx, sy + sh); g.lineTo(sx, sy + 6); g.closePath(); g.fillStyle = '#fffdf6'; g.fill(); g.clip(); PROP[b.id](g, sx, sy, sw, sh, bg);
+    who.forEach((i, k) => kid(g, i, sx + sw - (who.length > 1 ? 100 + k * 170 : 125), sy + sh, who.length > 1 ? 270 : 320)); g.restore();
+    g.fillStyle = '#e9e2cf'; g.beginPath(); g.moveTo(sx + sw - 58, sy); g.lineTo(sx + sw - 58, sy + 58); g.lineTo(sx + sw, sy + 58); g.closePath(); g.fill(); // 접힌 귀퉁이
+    const n = b.name.length, z = n > 4 ? 64 : n > 3 ? 78 : 104, ty = h - 82 - z * .5; g.textBaseline = 'alphabetic'; g.font = `700 ${z}px ${F}`; g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = ink; g.strokeText(b.name, 36, ty + z * .5); g.fillStyle = '#fff'; g.fillText(b.name, 36, ty + z * .5);
+    const tw = g.measureText(b.name).width, gr = b.id === 'dict' ? '초등' : '5-2'; g.font = `700 ${Math.round(z * .62)}px ${F}`; g.strokeText(gr, 36 + tw + 14, ty + z * .5); g.fillText(gr, 36 + tw + 14, ty + z * .5);
+    g.fillStyle = '#fff'; round(g, w - 168, h - 46, 24, 24, 5); g.fill(); g.fillStyle = bg; g.textAlign = 'center'; g.font = `700 16px ${F}`; g.fillText('판', w - 156, h - 28); g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = `700 18px ${F}`; g.fillText('판치니출판', w - 136, h - 27);
+    g.fillStyle = '#1b1b1f'; g.font = `46px ${FP}`; g.save(); g.translate(w - 160, 52); g.rotate(-.05); g.fillText('5-3 미노', 0, 0); g.restore(); // 네임펜으로 쓴 이름
   }
   g.fillStyle = '#0002'; g.fillRect(0, 0, 13, h); g.fillStyle = '#ffffff40'; g.fillRect(13, 0, 3, h); // 책등 쪽 접힌 자리
   used(g, w, h, b.id);
   if ((save.wins[b.id] || 0) >= 3) { // 세 번 이기면 표지에 낙서
-    g.save(); g.textBaseline = 'top'; g.lineCap = 'round'; g.strokeStyle = g.fillStyle = '#c62f22'; g.lineWidth = 9; g.beginPath(); g.moveTo(34, h * .17); g.lineTo(w * .62, h * .15); g.stroke(); g.translate(w * .36, h * .2); g.rotate(-.1); g.strokeStyle = '#fff'; g.lineWidth = 12; g.lineJoin = 'round'; g.font = `76px ${FP}`; g.strokeText(b.prank, 0, 0); g.fillText(b.prank, 0, 0); g.restore();
+    g.save(); g.textBaseline = 'top'; g.lineCap = 'round'; g.strokeStyle = g.fillStyle = '#c62f22'; g.lineWidth = 9; g.beginPath(); g.moveTo(34, h * .82); g.lineTo(w * .62, h * .8); g.stroke(); g.translate(w * .3, h * .86); g.rotate(-.1); g.strokeStyle = '#fff'; g.lineWidth = 12; g.lineJoin = 'round'; g.font = `76px ${FP}`; g.strokeText(b.prank, 0, 0); g.fillText(b.prank, 0, 0); g.restore();
   }
 });
 function COVER_SAT(g, w, h) { // 시험지 느낌만 빌린 패러디. 실제 기관 표지·로고는 쓰지 않는다
@@ -121,7 +123,7 @@ function used(g, w, h, id) {
 // 펼친 쪽: 단원 머리, 본문, 삽화, 활동 칸에 볼펜 낙서
 const PAGE = ['판치기는 책을 손바닥으로 쳐서', '동전을 뒤집는 놀이입니다.', '동전 바로 옆을 쳐야 동전이', '잘 넘어갑니다. 너무 세게 치면', '한 바퀴 돌아 제자리로 옵니다.'];
 const spread = b => cv(1024, Math.round(1024 * b.d / (b.w * 1.55)), (g, w, h) => {
-  const [, ink, pane, who, unit] = BOOKLOOK[b.id], L = 44, R = w / 2 + 60, W = w / 2 - 104;
+  const [ink, , pane, who, unit] = BOOKLOOK[b.id], L = 44, R = w / 2 + 60, W = w / 2 - 104;
   g.fillStyle = '#fdfbf4'; g.fillRect(0, 0, w, h); g.textBaseline = 'alphabetic';
   g.fillStyle = ink; round(g, L, 34, 250, 44, 22); g.fill(); g.fillStyle = '#fff'; g.font = `700 24px ${F}`; g.fillText(unit, L + 20, 64);
   g.fillStyle = '#2a2622'; g.font = `700 25px ${F}`; PAGE.forEach((t, i) => g.fillText(t, L, 132 + i * 40));
