@@ -9,6 +9,13 @@
 - 시험: `npm test` (물리와 모의 대국)
 - 기획과 숫자: [docs/game-design.md](docs/game-design.md)
 
+## 새 소식
+
+- **v0.2.0** — 판돈을 걸고 친구와 한 폰으로 겨루고, 돈이 떨어지면 숙제를 해 주고 벌어요
+전체 기록은 [CHANGELOG.md](CHANGELOG.md). 지금 버전은 멈춤 메뉴 맨 아래와 `version.json`에서 볼 수 있다.
+
+## 파일
+
 | 파일 | 하는 일 |
 | --- | --- |
 | `sim.js` | 물리, 규칙, 상대 판단, 모든 숫자 |
@@ -18,6 +25,7 @@
 | `index.html`, `style.css` | 고르기 화면과 점수판 |
 | `img/`, `manifest.webmanifest` | 앱 아이콘과 링크 공유 그림(게임 화면에서 뽑음) |
 | `scripts/coins.py` | 미노피아 원본 그림으로 금속 동전 만들기 |
+| `scripts/version.js` | 빌드할 때 화면과 `version.json`에 버전 넣기 |
 | `vendor/` | Three.js r128 (MIT) |
 | `fonts/`, `scripts/fonts.py` | 쓰는 글자만 남긴 글꼴(SIL OFL 1.1)과 만드는 스크립트 |
 
