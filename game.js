@@ -1,6 +1,6 @@
-// 파노미노 화면·조작·소리·차례. 물리와 숫자는 sim.js
+// 판치니 화면·조작·소리·차례. 물리와 숫자는 sim.js
 {
-const NAME = '파노미노'; // 게임 이름은 여기와 index.html의 title
+const NAME = '판치니'; // 게임 이름은 여기와 index.html의 title
 const P = window.Pan, $ = id => document.getElementById(id), rand = P.rng(Date.now());
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const won = n => n.toLocaleString('ko-KR') + '원';
@@ -9,7 +9,7 @@ const SERVER = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'ws://loca
 const N = { on: false, busy: false, peer: false, host: false, code: '', money: 0, tip: '', mid: 0, offer: null, ask: null, last: null, queue: null, play: null, wait: 0 }, net = window.PanNet(SERVER, m => onNet(m)); // 방 상태
 
 /* ---------- 저장 ---------- */
-const KEY = 'panohmino-v1';
+const KEY = 'panohmino-v1'; // 옛 이름 그대로 둔다. 바꾸면 하던 기록이 사라진다
 const save = { wallet: 2000, book: 'kor', rival: 0, rule: 'sweep', open: 0, hand: 'palm', own: ['kor'], wear: {}, fixed: {}, wins: {}, coin: 100, n: 2, mute: false, calm: false, guide: true, played: 0, mode: 'solo', way: 'duo', fw: 2000, fw2: 2000, rw: P.RIVALS.map(r => r.purse) }; // fw·fw2: 친구랑 할 때 쓰는 내 돈·친구 돈, rw: 상대마다 남은 돈
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* 저장 없이도 된다 */ }
 if (save.rival === P.RIVALS.length) { save.rival = 0; save.mode = 'duo'; } // 예전 저장: 상대 번호 3 = 친구
@@ -475,5 +475,5 @@ function frame(now) {
 const inv = new URLSearchParams(location.search).get('room') || net.last(); if (inv) { history.replaceState(null, '', location.pathname); if (SERVER && /^\d{5}$/.test(inv)) { save.mode = save.way = 'net'; N.busy = true; net.join(inv); } } // 친구가 보낸 링크, 또는 새로고침 전 방
 paint(); toSetup(); requestAnimationFrame(frame);
 Promise.all([...(document.fonts ? [document.fonts.load('40px "Do Hyeon"', '파'), document.fonts.load('40px "Nanum Pen Script"', '파')].map(p => p.catch(() => {})) : [])]).then(() => { paint(); deal(mode === 'setup' ? P.layout(save.coin, save.n * 2, P.rng(3)) : coins); if (mode !== 'setup') chips(); resize(); }).catch(() => {});
-window.panohmino = { state: () => ({ mode, who, look, own: save.own, wear: save.wear, wins: save.wins, took: [...took], turns, wallet: save.wallet, money: [purse(0), purse(1)], net: { on: N.on, peer: N.peer, code: N.code }, back: coins.filter(P.isBack).length, coins: coins.map(c => [c.p[0], c.p[2], P.isBack(c)]) }), screen: (x, z) => { const v = new T3.Vector3(x, topY, z).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } }; // 자동 시험용(읽기만)
+window.panchini = { state: () => ({ mode, who, look, own: save.own, wear: save.wear, wins: save.wins, took: [...took], turns, wallet: save.wallet, money: [purse(0), purse(1)], net: { on: N.on, peer: N.peer, code: N.code }, back: coins.filter(P.isBack).length, coins: coins.map(c => [c.p[0], c.p[2], P.isBack(c)]) }), screen: (x, z) => { const v = new T3.Vector3(x, topY, z).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } }; // 자동 시험용(읽기만)
 }

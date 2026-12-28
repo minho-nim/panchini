@@ -5,7 +5,7 @@ const MAX = 6000, RATE = 40, EMPTY = 120000; // 쪽지 글자 수, 1초에 받�
 export default {
   async fetch(req, env) {
     const u = new URL(req.url), code = /^\/room\/(\d{5})$/.exec(u.pathname)?.[1];
-    if (!code) return new Response('panohmino room', { status: u.pathname === '/' ? 200 : 404 });
+    if (!code) return new Response('panchini room', { status: u.pathname === '/' ? 200 : 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
     if (!env.ORIGINS.split(',').includes(req.headers.get('Origin'))) return new Response('forbidden', { status: 403 });
     if (!/^[\w-]{8,64}$/.test(u.searchParams.get('id') || '')) return new Response('bad id', { status: 400 });

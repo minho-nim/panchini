@@ -1,10 +1,10 @@
-# 파노미노 (Panohmino)
+# 판치니 (Panchini)
 
-교과서를 손바닥으로 쳐서 동전을 넘기는 판치기 웹 게임. 판 + oh! + mino.
+교과서를 손바닥으로 쳐서 동전을 넘기는 판치기 웹 게임. 판치기 + 미니, "판 치니?"
 
 - 혼자: 컴퓨터 3명의 주머니를 턴다
 - 친구랑: 한 폰으로 같이, 또는 방 번호로 각자 폰에서(방 서버를 올린 뒤)
-- 하러 가기: https://minho-nim.github.io/panohmino/
+- 하러 가기: https://minho-nim.github.io/panchini/
 - 내 컴퓨터에서 열기: `npm start` 뒤 http://localhost:5188
 - 시험: `npm test` (물리와 모의 대국)
 - 기획과 숫자: [docs/game-design.md](docs/game-design.md)
@@ -23,10 +23,10 @@
 
 ## 방 서버 올리기 (처음 한 번, Cloudflare 무료 요금제)
 
-1. Cloudflare 대시보드 → Workers & Pages → 만들기 → 저장소 가져오기 → `panohmino`
-2. 이름 `panohmino-room`(`server/wrangler.jsonc`의 `name`과 같아야 함), 루트 폴더 `server`, 빌드 명령은 비움, 배포 명령 `npx wrangler deploy`
+1. Cloudflare 대시보드 → Workers & Pages → 만들기 → 저장소 가져오기 → `panchini`
+2. 이름 `panchini-room`(`server/wrangler.jsonc`의 `name`과 같아야 함), 루트 폴더 `server`, 빌드 명령은 비움, 배포 명령 `npx wrangler deploy`
 3. 빌드 감시 경로는 `server/*`만. 게임만 고칠 때는 다시 빌드하지 않게
-4. 나온 주소(`panohmino-room.….workers.dev`)를 `game.js` 맨 위 `SERVER`에 `wss://`로 적는다. 비어 있으면 게임에 '준비하고 있어요'로 보인다
+4. 나온 주소(`panchini-room.….workers.dev`)를 `game.js` 맨 위 `SERVER`에 `wss://`로 적는다. 비어 있으면 게임에 '준비하고 있어요'로 보인다
 
 게임을 다른 주소로 옮기면 `server/wrangler.jsonc`의 `ORIGINS`도 바꾼다. 여기 없는 사이트는 방에 못 들어온다.
 
