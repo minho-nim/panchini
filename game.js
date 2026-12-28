@@ -36,62 +36,117 @@ const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } c
 /* ---------- 그림(캔버스로 직접 그림) ---------- */
 function cv(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
 const F = '"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif', FM = '"Nanum Myeongjo","AppleMyungjo",Batang,serif', FP = '"Nanum Pen Script",' + F;
-const pic = u => { const i = new Image(); i.src = u; return i; }, art = pic('img/art-kor.webp'); // 국어 표지의 미노와 미니엉(scripts/people.py)
-const COVER = { // 옛 교과서처럼 잉크 두세 판으로만 찍는다
-  kor(g, w, h) { // 노란 종이에 미노와 미니엉
-    g.fillStyle = '#dba53c'; g.fillRect(0, 0, w, h); g.fillStyle = '#f3e6c4'; g.fillRect(14, 0, w, h * .345); g.fillStyle = '#22262e'; g.fillRect(14, h * .345, w, 5);
-    if (art.naturalWidth) g.drawImage(art, 14, h - (w - 14) * art.naturalHeight / art.naturalWidth, w - 14, (w - 14) * art.naturalHeight / art.naturalWidth);
+const pic = u => { const i = new Image(); i.src = u; return i; }, kids = [0, 1, 2, 3].map(i => pic(`img/seat-${i}.webp`)); // 표지 삽화: 건너편 친구들과 같은 미노피아 그림(scripts/people.py)
+// 요즘 교과서처럼: 밝은 바탕, 큰 과목명, 학년 동그라미, 둥근 삽화 칸, 이름 칸, 출판사. 출판사는 지어낸 이름이다. 실제 출판사·기관 로고는 쓰지 않는다
+const BOOKLOOK = { // 바탕, 강조 색, 펼친 쪽 삽화 칸 색, 펼친 쪽 친구, 단원. 2017~2026년 고등학교 교과서(2015·2022 개정) 표지를 보고 맞췄다
+  kor: ['#f4efe4', '#1f7a72', '#d6ebe7', [3, 0], '3. 문학의 갈래'],
+  math: ['#1f3c6e', '#f2a41c', '#d6e0f0', [1], '2. 방정식과 부등식'],
+  atlas: ['#eef1ea', '#2e8b57', '#d9ecdf', [3], '2. 우리나라의 지형'],
+  music: ['#f6dde3', '#c8365f', '#f9d2e1', [2], '1. 음악의 요소'],
+  pe: ['#f3ede2', '#d9572b', '#fddccf', [0], '4. 경쟁 활동'],
+  dict: ['#3b1f2b', '#d8b56a', '#e2dcfa', [1], 'A부터 Z까지'],
+  sat: ['#3a3a40', '#3a3a40', '#e2e0d8', [2], '동전 영역']
+};
+const round = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+const kid = (g, i, x, y, s) => { const k = kids[i]; if (!k.naturalWidth) return; const c = k.naturalHeight * .79; g.drawImage(k, 0, 0, k.naturalWidth, c, x - s / 2, y - s * .79, s, s * .79); }; // 아래쪽 들고 있는 기기는 잘라 낸다
+const PROP = { // 삽화 칸 안의 과목 소품. x, y, w, h는 칸
+  kor(g, x, y, w, h, c) { // 원고지
+    g.strokeStyle = c + '66'; g.lineWidth = 2; const s = 40; for (let r = 0; r < 4; r++) for (let q = 0; q < 6; q++) g.strokeRect(x + 22 + q * s, y + 26 + r * (s + 8), s, s);
+    g.fillStyle = '#2b3f8c'; g.font = `34px ${FP}`; g.textAlign = 'center'; g.textBaseline = 'middle'; [...'판치기는'].forEach((t, q) => g.fillText(t, x + 22 + s / 2 + q * s, y + 26 + s / 2 + 2)); [...'재밌다'].forEach((t, q) => g.fillText(t, x + 22 + s / 2 + q * s, y + 26 + s * 1.5 + 10)); g.textAlign = 'left';
   },
-  math(g, w, h) { // 자로 그은 곡선
-    g.fillStyle = '#23457d'; g.fillRect(0, 0, w, h); g.lineWidth = 2.2; const x = 52, y = h * .4, W = w - 92, H = h * .53;
-    for (let i = 0; i <= 26; i++) { const k = i / 26; g.strokeStyle = '#f1e7cf'; g.beginPath(); g.moveTo(x, y + H * k); g.lineTo(x + W * k, y + H); g.stroke(); g.strokeStyle = '#ea6a3f'; g.beginPath(); g.moveTo(x + W * k, y); g.lineTo(x + W, y + H * k); g.stroke(); }
+  math(g, x, y, w, h, c) { // 모눈종이, 자, 직각삼각형
+    g.strokeStyle = c + '33'; g.lineWidth = 1.5; for (let u = x; u < x + w; u += 22) { g.beginPath(); g.moveTo(u, y); g.lineTo(u, y + h); g.stroke(); } for (let v = y; v < y + h; v += 22) { g.beginPath(); g.moveTo(x, v); g.lineTo(x + w, v); g.stroke(); }
+    g.save(); g.translate(x + 30, y + 40); g.rotate(-.18); g.fillStyle = '#fdfdf7'; g.fillRect(0, 0, 250, 42); g.strokeStyle = '#555'; g.lineWidth = 1.5; g.strokeRect(0, 0, 250, 42); g.fillStyle = '#333'; g.font = `15px ${F}`;
+    for (let i = 0; i <= 24; i++) { g.fillRect(8 + i * 10, 0, 1.5, i % 5 ? 8 : 15); if (!(i % 10)) g.fillText(i / 10, 4 + i * 10, 30); } g.restore();
+    g.strokeStyle = c; g.lineWidth = 4; g.beginPath(); g.moveTo(x + 40, y + h - 30); g.lineTo(x + 40, y + h - 160); g.lineTo(x + 170, y + h - 30); g.closePath(); g.stroke(); g.lineWidth = 2.5; g.strokeRect(x + 40, y + h - 52, 22, 22);
+    g.fillStyle = '#2b3f8c'; g.font = `40px ${FP}`; g.fillText('3 : 4', x + 80, y + h - 120);
   },
-  atlas(g, w, h) { // 등고선
-    g.fillStyle = '#dfe3cf'; g.fillRect(0, 0, w, h); g.fillStyle = '#9fc3c4'; g.fillRect(0, h * .34, w, h);
-    const hill = (cx, cy, R, n, p) => { for (let i = 0; i < n; i++) { const q = 1 - i / n; g.beginPath(); for (let a = 0; a < 6.3; a += .09) { const e = R * q * (1 + .2 * Math.sin(a * 2 + p + i * .1) + .13 * Math.sin(a * 3 - p) + .05 * Math.sin(a * 7 + i * .3)); g.lineTo(cx + Math.cos(a) * e, cy + Math.sin(a) * e * .85); } g.closePath(); g.fillStyle = ['#c9cf9d', '#d8cd8f', '#d9b676', '#c98f58', '#a9683f'][Math.min(4, i / n * 5 | 0)]; g.fill(); g.strokeStyle = '#5e4a35'; g.lineWidth = i % 4 ? 1.4 : 3; g.stroke(); } };
-    g.save(); g.beginPath(); g.rect(0, h * .34, w, h); g.clip(); hill(w * .66, h * .68, w * .46, 13, 1); hill(w * .16, h * .92, w * .3, 8, 3); g.restore(); g.fillStyle = '#3b352c'; g.fillRect(0, h * .34, w, 4);
+  atlas(g, x, y, w, h, c) { // 동네 지도: 강, 길, 학교 표시, 방위표
+    g.fillStyle = '#f7f3e3'; g.fillRect(x, y, w, h); g.strokeStyle = '#8cc6e8'; g.lineWidth = 22; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 10, y + h * .25); g.bezierCurveTo(x + w * .3, y + h * .1, x + w * .35, y + h * .7, x + w + 10, y + h * .55); g.stroke();
+    g.strokeStyle = '#fff'; g.lineWidth = 10; for (const [a, b, d, e] of [[.05, .82, .95, .78], [.22, 0, .3, 1], [.62, 0, .7, 1]]) { g.beginPath(); g.moveTo(x + w * a, y + h * b); g.lineTo(x + w * d, y + h * e); g.stroke(); }
+    g.strokeStyle = '#d9cfae'; g.lineWidth = 2; for (const [a, b, d, e] of [[.05, .82, .95, .78], [.22, 0, .3, 1], [.62, 0, .7, 1]]) { g.beginPath(); g.moveTo(x + w * a, y + h * b); g.lineTo(x + w * d, y + h * e); g.stroke(); }
+    g.lineCap = 'butt'; g.fillStyle = c; g.fillRect(x + w * .36, y + h * .78 - 34, 30, 24); g.beginPath(); g.moveTo(x + w * .36 - 4, y + h * .78 - 34); g.lineTo(x + w * .36 + 15, y + h * .78 - 50); g.lineTo(x + w * .36 + 34, y + h * .78 - 34); g.fill();
+    g.fillStyle = '#333'; g.font = `18px ${F}`; g.fillText('학교', x + w * .36 - 2, y + h * .78 + 2);
+    const cx = x + 46, cy = y + 50; g.strokeStyle = '#333'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, 24, 0, 7); g.stroke(); g.fillStyle = '#c62f22'; g.beginPath(); g.moveTo(cx, cy - 22); g.lineTo(cx - 7, cy); g.lineTo(cx + 7, cy); g.fill(); g.fillStyle = '#333'; g.beginPath(); g.moveTo(cx, cy + 22); g.lineTo(cx - 7, cy); g.lineTo(cx + 7, cy); g.fill(); g.font = `16px ${F}`; g.textAlign = 'center'; g.fillText('북', cx, cy - 30); g.textAlign = 'left';
   },
-  pe(g, w, h) { // 달리기 트랙
-    g.fillStyle = '#c4492b'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f5ead2'; g.lineWidth = 7; g.save(); g.beginPath(); g.rect(14, h * .33, w, h); g.clip();
-    for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(w * 1.02, h * 1.06, w * (.3 + i * .19), 0, 7); g.stroke(); } g.fillStyle = '#f5ead2'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 66px ${F}`;
-    for (let i = 0; i < 4; i++) { const a = 3.92, R = w * (.395 + i * .19); g.save(); g.translate(w * 1.02 + Math.cos(a) * R, h * 1.06 + Math.sin(a) * R); g.rotate(a - 1.57); g.fillText(i + 1, 0, 4); g.restore(); } g.restore(); g.textAlign = 'left';
+  music(g, x, y, w, h, c) { // 오선과 리코더
+    g.strokeStyle = '#3d2531'; g.fillStyle = '#3d2531'; g.lineWidth = 2; const s = i => y + 40 + i * 13; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(x, s(i)); g.lineTo(x + w, s(i)); g.stroke(); }
+    for (const [u, i] of [[40, 3], [80, 2], [120, 2.5], [160, 1], [200, 1.5]]) { g.beginPath(); g.ellipse(x + u, s(i), 8, 6, -.35, 0, 7); g.fill(); g.beginPath(); g.moveTo(x + u + 7, s(i) - 2); g.lineTo(x + u + 7, s(i) - 40); g.stroke(); }
+    g.save(); g.translate(x + 60, y + h - 40); g.rotate(-.95); g.fillStyle = '#f5ecd8'; round(g, 0, -11, 230, 22, 10); g.fill(); g.strokeStyle = '#a88f6a'; g.stroke(); g.fillStyle = '#5a4430'; for (let i = 0; i < 7; i++) { g.beginPath(); g.arc(70 + i * 20, 0, 4, 0, 7); g.fill(); } g.fillStyle = '#e9dfc8'; round(g, 200, -15, 44, 30, 8); g.fill(); g.restore();
   },
-  sat(g, w, h) { // 시험지 느낌만 빌린 패러디. 실제 기관 표지·로고는 쓰지 않는다
-    g.fillStyle = '#f4f2ea'; g.fillRect(0, 0, w, h); g.fillStyle = g.strokeStyle = '#1b1b1f'; g.textAlign = 'center'; g.textBaseline = 'middle'; const m = w / 2 + 8;
-    g.font = `25px ${F}`; g.fillText('2026학년도 대한판치기능력시험 문제지', m, 62); g.lineWidth = 3; g.strokeRect(56, 96, 98, 40); g.font = `23px ${F}`; g.fillText('쉬는시간', 105, 117);
-    g.font = `800 86px ${FM}`; g.fillText('동전 영역', m, 200); g.beginPath(); g.arc(w - 74, 118, 30, 0, 7); g.stroke(); g.font = `20px ${F}`; g.fillText('앞면형', w - 74, 119);
-    g.lineWidth = 2.5; g.strokeRect(56, 266, w - 96, 58); g.beginPath(); for (const x of [136, 262, 352]) { g.moveTo(x, 266); g.lineTo(x, 324); } g.stroke(); g.font = `22px ${F}`; g.fillText('성명', 96, 296); g.fillText('번호', 307, 296); g.font = `40px ${FP}`; g.fillStyle = '#2456a6'; g.fillText('미노', 199, 296); g.fillText('100500', 412, 296);
-    g.fillStyle = '#1b1b1f'; g.textAlign = 'left'; g.font = `21px ${F}`; ['책을 치기 전에 동전 수를 확인하시오.', '동전에 손을 대면 낙으로 처리합니다.', '필적 확인란에 다음 문구를 쓰시오.'].forEach((t, i) => { g.beginPath(); g.arc(68, 372 + i * 44, 5, 0, 7); g.fill(); g.fillText(t, 86, 372 + i * 44); });
-    g.strokeRect(86, 488, w - 126, 60); g.textAlign = 'center'; g.font = `34px ${FP}`; g.fillStyle = '#2456a6'; g.fillText('오늘도 나는 한 방을 믿는다', m + 14, 519);
-    g.fillStyle = '#1b1b1f'; g.font = `20px ${F}`; g.fillText('선생님이 오시기 전까지 책장을 넘기지 마시오', m, h - 60); g.textAlign = 'left';
+  pe(g, x, y, w, h, c) { // 곧은 달리기 길과 줄넘기
+    g.fillStyle = '#e07a4f'; g.fillRect(x, y + h * .58, w, h * .42); g.strokeStyle = '#fff'; g.lineWidth = 3; for (let i = 0; i < 4; i++) { const v = y + h * .58 + i * h * .42 / 4; g.beginPath(); g.moveTo(x, v); g.lineTo(x + w, v); g.stroke(); }
+    g.fillStyle = '#fff'; g.font = `20px ${F}`; for (let i = 0; i < 4; i++) g.fillText(i + 1, x + 14, y + h * .58 + i * h * .42 / 4 + 26); g.fillRect(x + 48, y + h * .58, 5, h * .42);
+    g.strokeStyle = '#2b5fd0'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + 40, y + h * .45); g.bezierCurveTo(x + 40, y - 10, x + 230, y - 10, x + 230, y + h * .45); g.stroke(); g.fillStyle = '#c62f22'; for (const u of [40, 230]) { round(g, x + u - 7, y + h * .45, 14, 40, 6); g.fill(); }
   },
-  dict(g, w, h) { // 천 표지에 금박
-    g.fillStyle = '#4c1d26'; g.fillRect(0, 0, w, h); g.fillStyle = '#d3b06a'; g.fillRect(58, h * .4, w - 98, 3); g.fillRect(58, h * .4 + 8, w - 98, 8);
-    g.font = `800 150px ${FM}`; g.textBaseline = 'alphabetic'; g.fillText('A', 54, h * .62); g.textAlign = 'right'; g.fillText('Z', w - 40, h * .8); g.textAlign = 'left'; g.lineWidth = 3; g.strokeStyle = '#d3b06a'; g.beginPath(); g.moveTo(170, h * .62); g.lineTo(w - 150, h * .72); g.stroke();
-  },
-  music(g, w, h) { // 악보 한 장을 크게
-    g.fillStyle = '#e7a9ae'; g.fillRect(0, 0, w, h); g.fillStyle = '#f8efdb'; g.fillRect(14, h * .36, w, h * .46); g.fillStyle = g.strokeStyle = '#3d2531'; g.lineWidth = 3; const y = i => h * .45 + i * 34;
-    for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(14, y(i)); g.lineTo(w, y(i)); g.stroke(); } g.fillRect(w - 60, y(0), 5, 136); g.fillRect(w - 46, y(0), 13, 136);
-    const N = [[90, 3], [170, 2], [262, 1], [342, 2.5]]; g.lineWidth = 7; for (const [x, i] of N) { g.beginPath(); g.ellipse(x, y(i), 23, 16, -.35, 0, 7); g.fill(); g.beginPath(); g.moveTo(x + 20, y(i) - 4); g.lineTo(x + 20, y(i) - 112); g.stroke(); }
-    g.lineWidth = 17; for (const [a, b] of [[0, 1], [2, 3]]) { g.beginPath(); g.moveTo(N[a][0] + 17, y(N[a][1]) - 108); g.lineTo(N[b][0] + 23, y(N[b][1]) - 108); g.stroke(); }
+  dict(g, x, y, w, h, c) { // 글자 블록
+    const B = [['A', 30, 40, -.12], ['B', 96, 70, .1], ['C', 40, 120, .06], ['가', 110, 150, -.08], ['Z', 60, 200, .14]];
+    for (const [t, u, v, a] of B) { g.save(); g.translate(x + u + 28, y + v + 28); g.rotate(a); g.fillStyle = '#fff'; round(g, -28, -28, 56, 56, 8); g.fill(); g.strokeStyle = c; g.lineWidth = 3; g.stroke(); g.fillStyle = c; g.font = `700 34px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 2); g.restore(); }
   }
 };
 const cover = b => cv(512, Math.round(512 * b.d / b.w), (g, w, h) => {
-  COVER[b.id](g, w, h); const ink = { math: '#f1e7cf', dict: '#d3b06a', pe: '#f5ead2' }[b.id] || '#22262e';
-  if (!b.plain) { g.fillStyle = ink; g.textBaseline = 'top'; g.font = `700 24px ${F}`; g.fillText('초등학교', 42, 34); g.textAlign = 'right'; g.font = `800 58px ${FM}`; g.fillText('5-2', w - 30, 26); g.textAlign = 'left';
-    const n = b.name.length, z = n > 3 ? 88 : 138; g.font = `800 ${z}px ${FM}`; g.fillText(b.name, n > 3 ? 34 : 32, h * .325 - z - 8); }
-  grain(g, w, h); g.fillStyle = '#0003'; g.fillRect(0, 0, 13, h); g.fillStyle = '#ffffff2e'; g.fillRect(13, 0, 3, h);
+  const [bg, ink] = BOOKLOOK[b.id];
+  if (b.plain) { COVER_SAT(g, w, h); } else {
+    g.fillStyle = bg; g.fillRect(0, 0, w, h); // 고등학교 교과서(2015·2022 개정): 바탕 한 색, 아래쪽을 채우는 큰 그림, 왼쪽 위 작은 '고등학교'와 과목명, 지은이 줄, 아래 작은 출판사
+    SCENE[b.id](g, w, h, ink);
+    const dark = b.id === 'math' || b.id === 'dict', fg = dark ? '#f6efe0' : '#1f1d1b', sub = dark ? '#f6efe0aa' : '#1f1d1b99';
+    g.textBaseline = 'alphabetic'; g.fillStyle = sub; g.font = `700 18px ${F}`; g.fillText(b.id === 'dict' ? 'ENGLISH-KOREAN' : '고등학교', 40, 58);
+    const n = b.name.length, z = n > 4 ? 62 : n > 3 ? 72 : 88; g.fillStyle = b.id === 'dict' ? '#d8b56a' : fg; g.font = `${b.id === 'kor' || b.id === 'dict' ? `800 ${z}px ${FM}` : `700 ${z}px ${F}`}`; g.fillText(b.name, 36, 58 + z);
+    g.fillStyle = sub; g.font = `700 14px ${F}`; ['지은이  미노 · 미니엉', '외 3인'].forEach((t, i) => g.fillText(t, 40, 92 + z + i * 20)); g.fillRect(40, 72 + z, 26, 2);
+    g.fillStyle = dark ? '#f6efe0' : ink; round(g, 40, h - 46, 20, 20, 4); g.fill(); g.fillStyle = dark ? bg : '#fff'; g.textAlign = 'center'; g.font = `700 13px ${F}`; g.fillText('판', 50, h - 31); g.textAlign = 'left'; g.fillStyle = fg; g.font = `700 15px ${F}`; g.fillText('판치니출판', 66, h - 30);
+    if (b.id !== 'dict') { g.fillStyle = dark ? '#f6efe0' : '#1b1b1f'; g.font = `44px ${FP}`; g.save(); g.translate(w - 150, 54); g.rotate(-.05); g.fillText('2-3 미노', 0, 0); g.restore(); } // 네임펜으로 쓴 반과 이름(사전엔 안 씀)
+  }
+  g.fillStyle = '#0002'; g.fillRect(0, 0, 13, h); g.fillStyle = '#ffffff40'; g.fillRect(13, 0, 3, h); // 책등 쪽 접힌 자리
   used(g, w, h, b.id);
   if ((save.wins[b.id] || 0) >= 3) { // 세 번 이기면 표지에 낙서
-    g.save(); g.textBaseline = 'top'; g.lineCap = 'round'; g.strokeStyle = g.fillStyle = '#c62f22'; g.lineWidth = 9; g.beginPath(); g.moveTo(34, h * .27); g.lineTo(w * .62, h * .24); g.stroke(); g.translate(w * .4, h * .35); g.rotate(-.1); g.strokeStyle = '#fff'; g.lineWidth = 12; g.lineJoin = 'round'; g.font = `76px ${FP}`; g.strokeText(b.prank, 0, 0); g.fillText(b.prank, 0, 0); g.restore();
+    g.save(); g.textBaseline = 'top'; g.lineCap = 'round'; g.strokeStyle = g.fillStyle = '#c62f22'; g.lineWidth = 9; g.beginPath(); g.moveTo(34, 120); g.lineTo(w * .62, 112); g.stroke(); g.translate(w * .42, 150); g.rotate(-.1); g.strokeStyle = '#fff'; g.lineWidth = 12; g.lineJoin = 'round'; g.font = `76px ${FP}`; g.strokeText(b.prank, 0, 0); g.fillText(b.prank, 0, 0); g.restore();
   }
-  if (b.plain) return; g.save(); g.translate(w - 214, h - 92); g.rotate(.02); g.fillStyle = '#fbf8ee'; g.fillRect(0, 0, 186, 66); g.strokeStyle = '#8a8478'; g.lineWidth = 1.5; for (const y of [30, 56]) { g.beginPath(); g.moveTo(10, y); g.lineTo(176, y); g.stroke(); } g.fillStyle = '#2b3f8c'; g.textBaseline = 'alphabetic'; g.font = `32px ${FP}`; g.fillText('5학년 3반', 14, 27); g.fillText('미노', 118, 54); g.restore(); // 볼펜으로 쓴 이름표
 });
-// 잉크가 고르지 않게 먹은 자국과 해진 가장자리
-function grain(g, w, h) {
-  const r = P.rng(11); for (let i = 0; i < 5200; i++) { g.fillStyle = r() < .6 ? `rgba(255,248,228,${r() * .2})` : `rgba(30,20,10,${r() * .13})`; g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); }
-  g.fillStyle = '#efe6d2'; for (let i = 0; i < 150; i++) { const k = r() * 4 | 0, a = r(), d = r() * r() * 9, l = 3 + r() * 22; if (k < 2) g.fillRect(a * w, k ? h - d : 0, l, d); else g.fillRect(k > 2 ? w - d : 0, a * h, d, l); }
-  g.lineCap = 'round'; g.strokeStyle = '#efe6d266'; for (const [x, y, X, Y] of [[w - 74, 0, w, 58], [w, h - 96, w - 88, h]]) { g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); }
+const SCENE = { // 표지 아래쪽 큰 그림. 판치기 소품(책·동전·손)으로 과목을 그린다
+  kor(g, w, h, c) { // 펼친 책에서 자음이 새처럼 날아오른다
+    const y = h * .7; g.fillStyle = '#e8dcc0'; g.beginPath(); g.moveTo(60, y); g.quadraticCurveTo(w / 2, y - 60, w / 2, y - 20); g.quadraticCurveTo(w / 2, y - 60, w - 40, y); g.lineTo(w - 40, y + 30); g.quadraticCurveTo(w / 2, y - 20, w / 2, y + 16); g.quadraticCurveTo(w / 2, y - 20, 60, y + 30); g.closePath(); g.fill();
+    g.strokeStyle = '#b8a888'; g.lineWidth = 2; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(90, y + 4 + i * 5 - 20 + i * 2); g.quadraticCurveTo(170, y - 36 + i * 6, w / 2 - 14, y - 8 + i * 5); g.stroke(); }
+    g.fillStyle = c; g.font = `800 34px ${FM}`; g.textAlign = 'center'; const L = [...'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊ']; L.forEach((t, i) => { const a = i / L.length; g.save(); g.translate(w / 2 + Math.sin(a * 9) * 120 * a, y - 50 - a * 230); g.rotate(Math.sin(i) * .4); g.globalAlpha = 1 - a * .5; g.fillText(t, 0, 0); g.restore(); }); g.globalAlpha = 1; g.textAlign = 'left';
+    g.fillStyle = '#c9c4b8'; g.beginPath(); g.ellipse(w / 2 + 60, y + 4, 16, 5, 0, 0, 7); g.fill(); g.fillStyle = '#e4e2dc'; g.beginPath(); g.ellipse(w / 2 + 60, y, 16, 5, 0, 0, 7); g.fill(); // 책 위 동전 하나
+  },
+  math(g, w, h, c) { // 좌표축 위로 그려지는 곡선과 접선
+    const ox = 70, oy = h * .86; g.strokeStyle = '#f6efe055'; g.lineWidth = 1; for (let x = ox; x < w; x += 28) { g.beginPath(); g.moveTo(x, h * .34); g.lineTo(x, h); g.stroke(); } for (let y = oy; y > h * .34; y -= 28) { g.beginPath(); g.moveTo(16, y); g.lineTo(w, y); g.stroke(); }
+    g.strokeStyle = '#f6efe0'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(ox, h * .34); g.lineTo(ox, h); g.moveTo(16, oy); g.lineTo(w, oy); g.stroke();
+    g.strokeStyle = c; g.lineWidth = 5; g.beginPath(); for (let x = 0; x <= w - ox; x += 4) { const t = x / (w - ox); g.lineTo(ox + x, oy - (Math.sin(t * 6.2 - 1) * .5 + .5) * h * .4 - t * 30); } g.stroke();
+    const tx = ox + (w - ox) * .42, t = .42, ty = oy - (Math.sin(t * 6.2 - 1) * .5 + .5) * h * .4 - t * 30; g.strokeStyle = '#f6efe0'; g.lineWidth = 2; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(tx - 130, ty + 120); g.lineTo(tx + 130, ty - 120); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#e4e2dc'; g.beginPath(); g.arc(tx, ty, 12, 0, 7); g.fill(); g.strokeStyle = '#9a978f'; g.lineWidth = 2; g.stroke(); // 접점에 놓인 동전
+    g.fillStyle = '#f6efe0'; g.font = `700 22px ${F}`; g.fillText('y = f(x)', w - 140, h * .4);
+  },
+  atlas(g, w, h, c) { // 등고선 없이 길과 강, 학교가 있는 동네 지도
+    const y0 = h * .38; g.fillStyle = '#f2ecd9'; g.fillRect(16, y0, w, h - y0); g.fillStyle = '#d7e7c4'; for (const [x, y, a, b] of [[40, y0 + 40, 160, 120], [300, y0 + 200, 180, 140], [60, y0 + 260, 120, 90]]) { round(g, x, y, a, b, 14); g.fill(); }
+    g.strokeStyle = '#7fbfe0'; g.lineWidth = 26; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, y0 + 160); g.bezierCurveTo(w * .3, y0 + 110, w * .5, y0 + 300, w, y0 + 250); g.stroke();
+    g.strokeStyle = '#fff'; g.lineWidth = 12; for (const [a, b, d, e] of [[0, y0 + 60, w, y0 + 90], [w * .3, y0, w * .38, h], [w * .7, y0, w * .64, h]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(d, e); g.stroke(); } g.lineCap = 'butt';
+    g.fillStyle = c; g.fillRect(w * .44, y0 + 150, 38, 26); g.beginPath(); g.moveTo(w * .44 - 4, y0 + 150); g.lineTo(w * .44 + 19, y0 + 132); g.lineTo(w * .44 + 42, y0 + 150); g.fill(); g.fillStyle = '#333'; g.font = `700 16px ${F}`; g.fillText('판치니고', w * .44 - 8, y0 + 196);
+    const cx = w - 70, cy = y0 + 50; g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, cy, 28, 0, 7); g.fill(); g.fillStyle = '#c62f22'; g.beginPath(); g.moveTo(cx, cy - 24); g.lineTo(cx - 8, cy); g.lineTo(cx + 8, cy); g.fill(); g.fillStyle = '#333'; g.beginPath(); g.moveTo(cx, cy + 24); g.lineTo(cx - 8, cy); g.lineTo(cx + 8, cy); g.fill();
+  },
+  music(g, w, h, c) { // 오선이 리본처럼 휘어 지나간다
+    g.strokeStyle = '#3d2531'; g.lineWidth = 2.2; const f = (x, k) => h * .62 + Math.sin(x / 90 + 1) * 70 + k * 13; for (let k = 0; k < 5; k++) { g.beginPath(); for (let x = 0; x <= w; x += 6) g.lineTo(x, f(x, k)); g.stroke(); }
+    g.fillStyle = '#3d2531'; for (const [x, k] of [[90, 1], [150, 2.5], [210, 3], [290, .5], [350, 2], [420, 3.5]]) { const y = f(x, k); g.beginPath(); g.ellipse(x, y, 10, 7, -.4, 0, 7); g.fill(); g.lineWidth = 2.5; g.beginPath(); g.moveTo(x + 9, y - 2); g.lineTo(x + 9, y - 46); g.stroke(); }
+    g.fillStyle = c; g.globalAlpha = .9; g.beginPath(); g.arc(w * .72, h * .86, 70, 0, 7); g.fill(); g.globalAlpha = 1; g.fillStyle = '#fff'; g.beginPath(); g.arc(w * .72, h * .86, 16, 0, 7); g.fill(); // 레코드판
+  },
+  pe(g, w, h, c) { // 곧은 달리기 길을 위에서 내려다본다
+    const y0 = h * .42; g.fillStyle = c; g.fillRect(16, y0, w, h - y0); g.strokeStyle = '#fff'; g.lineWidth = 3; for (let i = 0; i <= 5; i++) { const y = y0 + 20 + i * (h - y0 - 20) / 5; g.beginPath(); g.moveTo(16, y); g.lineTo(w, y); g.stroke(); }
+    g.fillStyle = '#fff'; g.font = `700 26px ${F}`; for (let i = 0; i < 5; i++) g.fillText(i + 1, w - 50, y0 + 20 + (i + .7) * (h - y0 - 20) / 5); g.fillRect(w - 80, y0 + 20, 6, h - y0 - 20);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(130, y0 - 30, 30, 0, 7); g.fill(); g.strokeStyle = '#1f1d1b'; g.lineWidth = 3; g.stroke(); g.beginPath(); g.moveTo(100, y0 - 30); g.quadraticCurveTo(130, y0 - 10, 160, y0 - 30); g.moveTo(130, y0 - 60); g.quadraticCurveTo(115, y0 - 30, 130, y0); g.stroke(); // 공
+  },
+  dict(g, w, h, c) { // 천 표지에 금박 테두리
+    g.strokeStyle = '#d8b56a'; g.lineWidth = 3; g.strokeRect(30, 26, w - 56, h - 52); g.lineWidth = 1.5; g.strokeRect(38, 34, w - 72, h - 68);
+    g.fillStyle = '#d8b56a'; g.font = `800 120px ${FM}`; g.textAlign = 'center'; g.fillText('A–Z', w / 2 + 8, h * .72); g.textAlign = 'left';
+  }
+};
+function COVER_SAT(g, w, h) { // 시험지 느낌만 빌린 패러디. 실제 기관 표지·로고는 쓰지 않는다
+  g.fillStyle = '#f4f2ea'; g.fillRect(0, 0, w, h); g.fillStyle = g.strokeStyle = '#1b1b1f'; g.textAlign = 'center'; g.textBaseline = 'middle'; const m = w / 2 + 8;
+  g.font = `25px ${F}`; g.fillText('2026학년도 대한판치기능력시험 문제지', m, 62); g.lineWidth = 3; g.strokeRect(56, 96, 98, 40); g.font = `23px ${F}`; g.fillText('쉬는시간', 105, 117);
+  g.font = `800 86px ${FM}`; g.fillText('동전 영역', m, 200); g.beginPath(); g.arc(w - 74, 118, 30, 0, 7); g.stroke(); g.font = `20px ${F}`; g.fillText('앞면형', w - 74, 119);
+  g.lineWidth = 2.5; g.strokeRect(56, 266, w - 96, 58); g.beginPath(); for (const x of [136, 262, 352]) { g.moveTo(x, 266); g.lineTo(x, 324); } g.stroke(); g.font = `22px ${F}`; g.fillText('성명', 96, 296); g.fillText('번호', 307, 296); g.font = `40px ${FP}`; g.fillStyle = '#2456a6'; g.fillText('미노', 199, 296); g.fillText('100500', 412, 296);
+  g.fillStyle = '#1b1b1f'; g.textAlign = 'left'; g.font = `21px ${F}`; ['책을 치기 전에 동전 수를 확인하시오.', '동전에 손을 대면 낙으로 처리합니다.', '필적 확인란에 다음 문구를 쓰시오.'].forEach((t, i) => { g.beginPath(); g.arc(68, 372 + i * 44, 5, 0, 7); g.fill(); g.fillText(t, 86, 372 + i * 44); });
+  g.strokeRect(86, 488, w - 126, 60); g.textAlign = 'center'; g.font = `34px ${FP}`; g.fillStyle = '#2456a6'; g.fillText('오늘도 나는 한 방을 믿는다', m + 14, 519);
+  g.fillStyle = '#1b1b1f'; g.font = `20px ${F}`; g.fillText('선생님이 오시기 전까지 책장을 넘기지 마시오', m, h - 60); g.textAlign = 'left';
 }
 // 닳은 자국과 테이프
 function used(g, w, h, id) {
@@ -100,14 +155,21 @@ function used(g, w, h, id) {
   if (n > .15) { g.fillStyle = '#efe6d2'; for (const [x, y, s, t] of [[w, 0, -1, 1], [w, h, -1, -1], [0, h, 1, -1]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + s * 90 * n, y); g.lineTo(x, y + t * 80 * n); g.fill(); } }
   for (let i = 0; i < Math.min(4, save.fixed[id] || 0); i++) { g.save(); g.translate(w * (.25 + r() * .5), h * (.3 + r() * .5)); g.rotate(r() * 3); g.fillStyle = '#f5ecc4b0'; g.fillRect(-90, -20, 180, 40); g.restore(); }
 }
-// 펼친 쪽: 글줄, 밑줄, 낙서
+// 펼친 쪽: 단원 머리, 본문, 삽화, 활동 칸에 볼펜 낙서
+const PAGE = ['판치기는 책을 손바닥으로 쳐서', '동전을 뒤집는 놀이입니다.', '동전 바로 옆을 쳐야 동전이', '잘 넘어갑니다. 너무 세게 치면', '한 바퀴 돌아 제자리로 옵니다.'];
 const spread = b => cv(1024, Math.round(1024 * b.d / (b.w * 1.55)), (g, w, h) => {
-  g.fillStyle = '#fbf5e6'; g.fillRect(0, 0, w, h); const r = P.rng(b.name.length + 5);
-  for (const s of [0, 1]) { const x = s * w / 2 + (s ? 60 : 44), W = w / 2 - 104; g.fillStyle = '#16264d'; g.font = `40px ${F}`; g.textBaseline = 'top'; g.fillText(s ? '스스로 해 보기' : b.plain ? b.name : `${b.name} 5-2`, x, 44); g.fillStyle = '#8b8f9a'; for (let y = 120; y < h - 90; y += 27) { if (s ? y > h * .46 && y < h * .8 : y < h * .42) continue; g.fillRect(x, y, W * (.72 + r() * .28), 7); } g.font = `24px ${F}`; g.fillText(s ? '73' : '72', s ? w - 74 : 40, h - 50); }
-  g.save(); g.beginPath(); g.rect(44, 110, w / 2 - 104, h * .42 - 122); g.clip(); const k = (w / 2 - 104) / 512; g.translate(44, 110 - h * .1); g.scale(k, k); COVER[b.id](g, 512, 700); g.restore();
-  g.strokeStyle = '#d3202f'; g.fillStyle = '#d3202f'; g.lineWidth = 4; g.beginPath(); g.moveTo(w / 2 + 60, 206); g.lineTo(w - 90, 202); g.stroke(); // 공부한 척한 밑줄
-  g.fillStyle = g.strokeStyle = '#2456a6'; g.font = `52px ${FP}`; g.fillText('배고프다', w / 2 + 90, h * .5); g.fillText('종 언제 쳐', w / 2 + 170, h * .68); g.beginPath(); g.arc(w * .86, h * .56, 40, 0, 7); g.moveTo(w * .86 - 14, h * .55); g.arc(w * .86 - 15, h * .55, 4, 0, 7); g.moveTo(w * .86 + 18, h * .55); g.arc(w * .86 + 15, h * .55, 4, 0, 7); g.moveTo(w * .86 + 18, h * .575); g.arc(w * .86, h * .575, 18, 0, 3.14); g.stroke();
-  const G = g.createLinearGradient(w / 2 - 70, 0, w / 2 + 70, 0); G.addColorStop(0, '#6b4a2000'); G.addColorStop(.5, '#6b4a2099'); G.addColorStop(1, '#6b4a2000'); g.fillStyle = G; g.fillRect(w / 2 - 70, 0, 140, h); used(g, w, h, b.id);
+  const [, ink, pane, who, unit] = BOOKLOOK[b.id], L = 44, R = w / 2 + 60, W = w / 2 - 104;
+  g.fillStyle = '#fdfbf4'; g.fillRect(0, 0, w, h); g.textBaseline = 'alphabetic';
+  g.fillStyle = ink; round(g, L, 34, 250, 44, 22); g.fill(); g.fillStyle = '#fff'; g.font = `700 24px ${F}`; g.fillText(unit, L + 20, 64);
+  g.fillStyle = '#2a2622'; g.font = `700 25px ${F}`; PAGE.forEach((t, i) => g.fillText(t, L, 132 + i * 40));
+  const py = 132 + PAGE.length * 40 + 10, ph = h - py - 90; g.save(); round(g, L, py, W, ph, 22); g.fillStyle = pane; g.fill(); g.clip(); who.forEach((i, k) => kid(g, i, L + W / 2 + (who.length > 1 ? (k ? 105 : -105) : 0), py + ph, who.length > 1 ? 400 : 540)); g.restore();
+  g.fillStyle = ink; round(g, R, 34, 210, 44, 22); g.fill(); g.fillStyle = '#fff'; g.font = `700 24px ${F}`; g.fillText('탐구 활동', R + 20, 64);
+  g.fillStyle = '#2a2622'; g.font = `700 25px ${F}`; const Q = ['1. 동전이 넘어가는 까닭을 써 봅시다.', '2. 선생님이 오시면 어떻게 할까요?'];
+  Q.forEach((t, i) => { const y = 132 + i * (h * .36); g.fillText(t, R, y); g.strokeStyle = '#c9c2b0'; g.lineWidth = 2; g.setLineDash([6, 6]); for (let k = 1; k <= 3; k++) { g.beginPath(); g.moveTo(R, y + k * 52); g.lineTo(w - 50, y + k * 52); g.stroke(); } g.setLineDash([]); });
+  g.fillStyle = '#2456a6'; g.font = `52px ${FP}`; g.fillText('배고프다', R + 20, 132 + 44); g.fillText('종 언제 쳐', R + 20, 132 + h * .36 + 44); // 답 대신 쓴 낙서
+  g.strokeStyle = '#d3202f'; g.lineWidth = 4; g.beginPath(); g.moveTo(L, 132 + 8); g.lineTo(L + 330, 132 + 5); g.stroke(); // 공부한 척한 밑줄
+  g.fillStyle = '#8a8478'; g.font = `700 22px ${F}`; g.fillText('72', L, h - 40); g.textAlign = 'right'; g.fillText('73', w - 44, h - 40); g.textAlign = 'left';
+  const G = g.createLinearGradient(w / 2 - 70, 0, w / 2 + 70, 0); G.addColorStop(0, '#6b4a2000'); G.addColorStop(.5, '#6b4a2088'); G.addColorStop(1, '#6b4a2000'); g.fillStyle = G; g.fillRect(w / 2 - 70, 0, 140, h); used(g, w, h, b.id);
 });
 const desk = () => cv(1024, 1024, (g) => { // 니스 칠한 합판: 가는 결과 긁힌 자국
   g.fillStyle = '#c69a66'; g.fillRect(0, 0, 1024, 1024); const r = P.rng(4);
@@ -604,6 +666,6 @@ function pace(ms) {
 }
 const inv = new URLSearchParams(location.search).get('room') || net.last(); if (inv) { history.replaceState(null, '', location.pathname); if (SERVER && /^\d{5}$/.test(inv)) { save.mode = save.way = 'net'; N.busy = true; net.join(inv); } } // 친구가 보낸 링크, 또는 새로고침 전 방
 paint(); toSetup(); requestAnimationFrame(frame);
-Promise.all([...(document.fonts ? [document.fonts.load('700 40px "Gothic A1"', '파'), document.fonts.load('800 40px "Nanum Myeongjo"', '파'), document.fonts.load('40px "Nanum Pen Script"', '파'), art.decode()].map(p => p.catch(() => {})) : [])]).then(() => { paint(); scrawl.material.map = tex(doodle()); scrawl.material.needsUpdate = true; deal(mode === 'setup' ? P.layout(save.coin, save.n * 2, P.rng(3)) : coins); if (mode !== 'setup') chips(); resize(); }).catch(() => {});
+Promise.all([...(document.fonts ? [document.fonts.load('700 40px "Gothic A1"', '파'), document.fonts.load('800 40px "Nanum Myeongjo"', '파'), document.fonts.load('40px "Nanum Pen Script"', '파'), ...kids.map(k => k.decode())].map(p => p.catch(() => {})) : [])]).then(() => { paint(); scrawl.material.map = tex(doodle()); scrawl.material.needsUpdate = true; deal(mode === 'setup' ? P.layout(save.coin, save.n * 2, P.rng(3)) : coins); if (mode !== 'setup') chips(); resize(); }).catch(() => {});
 window.panchini = { state: () => ({ mode, who, look, own: save.own, wear: save.wear, wins: save.wins, took: [...took], turns, wallet: save.wallet, money: [purse(0), purse(1)], net: { on: N.on, peer: N.peer, code: N.code }, back: coins.filter(P.isBack).length, coins: coins.map(c => [c.p[0], c.p[2], P.isBack(c)]) }), screen: (x, z) => { const v = new T3.Vector3(x, topY, z).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } }; // 자동 시험용(읽기만)
 }
