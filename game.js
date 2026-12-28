@@ -192,25 +192,59 @@ function coinMesh(c) {
   })();
   const m = mesh(k.cap, k.face); mesh(k.rim, k.edge, 0, 0, 0, m); const g = mesh(k.ring, k.glow, 0, h - .03, 0, m); g.castShadow = g.receiveShadow = false; g.visible = false; const o = mesh(k.ink, k.dark, 0, 0, 0, g); o.castShadow = o.receiveShadow = false; m.userData.ring = g; return m; // ring: 넘어간 동전에 두르는 노란 형광펜
 }
-// 손: 길이 약 10cm, 손끝이 -z
-function makeHand(skin, sleeve) {
-  const h = new T3.Group(), fs = [], m = mat(skin, { roughness: .65 });
-  const s = new T3.Shape(); s.moveTo(-1.7, 1.9); s.quadraticCurveTo(-2.3, 0, -2, -1.6); s.quadraticCurveTo(0, -2.3, 2, -1.6); s.quadraticCurveTo(2.2, 0, 1.4, 1.9); s.quadraticCurveTo(0, 2.5, -1.7, 1.9);
-  const palm = mesh(new T3.ExtrudeGeometry(s, { depth: .5, bevelEnabled: true, bevelSize: .4, bevelThickness: .4, bevelSegments: 5, curveSegments: 12 }), m, 0, .95, 1.4, h); palm.rotation.x = Math.PI / 2;
-  const finger = (x, z, len, r, a) => { const f = new T3.Group(); f.position.set(x, .6, z); f.rotation.set(0, a, 0, 'YXZ'); h.add(f); fs.push(f); const c = mesh(new T3.CylinderGeometry(r * .88, r, len, 14), m, 0, 0, -len / 2, f); c.rotation.x = -Math.PI / 2; mesh(new T3.SphereGeometry(r * .88, 14, 10), m, 0, 0, -len, f); mesh(new T3.SphereGeometry(r, 14, 10), m, 0, 0, 0, f); const n = mesh(new T3.SphereGeometry(r * .6, 12, 8), mat('#f8cdbd', { roughness: .3 }), 0, r * .55, -len, f); n.scale.set(1, .5, 1.3); };
-  finger(-1.7, -.4, 2.7, .5, .16); finger(-.62, -.7, 3.4, .53, .04); finger(.5, -.7, 3.2, .52, -.05); finger(1.55, -.3, 2.4, .45, -.2); finger(-2, 1.9, 2.6, .56, .85);
-  const w = mesh(new T3.CylinderGeometry(1.45, 1.35, 4, 20), m, 0, .8, 4.9, h); w.rotation.x = Math.PI / 2; w.scale.z = .72;
-  const c = mesh(new T3.CylinderGeometry(1.95, 1.8, 1, 24), mat('#fff'), 0, .95, 6.6, h); c.rotation.x = Math.PI / 2; const sl = mesh(new T3.CylinderGeometry(2.7, 2.1, 22, 24), mat(sleeve), 0, 1.2, 17.6, h); sl.rotation.x = Math.PI / 2;
-  h.userData.f = fs; h.userData.sl = sl.material; scene.add(h); return h;
-}
-const hands = [makeHand('#eab08a', '#e6dcc6'), makeHand('#dc9b70', '#8c2331')];
-// 칠 자리 표시(책 모양을 따라 눕힌 손자국)
-const mark = (() => {
-  const t = tex(cv(256, 384, (g) => { g.lineCap = 'round'; for (const [c, e] of [['#fff', 7], ['#d3202f', 0]]) { g.fillStyle = g.strokeStyle = c; g.beginPath(); g.ellipse(128, 262, 74 + e, 82 + e, 0, 0, 7); g.fill(); for (const [x, y, X, Y, w] of [[76, 200, 58, 82, 36], [112, 190, 106, 40, 38], [148, 190, 152, 50, 38], [180, 206, 200, 104, 32], [70, 290, 22, 206, 40]]) { g.lineWidth = w + e * 2; g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); } } })); // 흰 테: 빨간 책에서도 보이게
-  const g = new T3.PlaneGeometry(2, 2, 8, 8); g.rotateX(-Math.PI / 2);
-  const m = new T3.Mesh(g, new T3.MeshBasicMaterial({ map: t, transparent: true, opacity: .6, depthWrite: false })); m.userData.base = Float32Array.from(g.attributes.position.array); scene.add(m); return m;
+// 손: 길이 약 10cm, 손끝이 -z, 손등이 +y. 뼈대에 살을 붙인 한 덩어리를 만들고(부드러운 거리 함수 → 그물망), 관절에서 굽힌다
+const BONE = (() => { // 손가락 넷: 뿌리, 둘째 마디, 첫째 마디, 끝 [x, y, z, 굵기]
+  const L = [[-1.62, .98, -.25, 3.15, -.13, .53], [-.56, 1.08, -.62, 3.5, -.03, .55], [.5, 1, -.4, 3.2, .06, .52], [1.42, .84, .25, 2.5, .2, .45]];
+  return L.map(([x, y, z, len, a, r]) => [[0, 0, r], [.47, .02, r * .98], [.76, -.16, r * .87], [1, -.36, r * .74]].map(([t, d, q]) => [x + Math.sin(a) * len * t, y + d, z - Math.cos(a) * len * t, q]));
 })();
-function drape() { const H = P.HANDS[hand], a = mark.geometry.attributes.position, b = mark.userData.base; for (let i = 0; i < a.count; i++) { const x = P.clamp(b[i * 3] * H.rx + aim.x, book.w / 2), z = P.clamp(b[i * 3 + 2] * H.rz + aim.z, book.d / 2); a.array[i * 3] = x; a.array[i * 3 + 1] = topY + bendH(x, z) + .07; a.array[i * 3 + 2] = z; } a.needsUpdate = true; mark.geometry.computeBoundingSphere(); }
+const handGeo = (() => {
+  const cone = (x, y, z, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t) - a[3] - (b[3] - a[3]) * t; };
+  const mix = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };
+  const palm = BONE.map((f, i) => [[(i - 1.4) * .5, .85, 4.3, .72], [f[0][0], f[0][1] - .1, f[0][2], f[0][3] * 1.02]]);
+  palm.push([[-.5, .82, 4, .82], [-.45, .9, 8, .84]], [[.5, .82, 4, .82], [.45, .9, 8, .84]], [[1.35, .66, 3.1, .74], [1.35, .66, 1.1, .7]], [[-.6, .62, 2.2, .72], [.5, .62, 1.6, .72]]); // 손목, 새끼 쪽 살, 손바닥
+  const thumb = [[-1, .7, 3.5, .84], [-2.35, .62, 2.1, .7], [-3.2, .62, .85, .54], [-3.62, .56, -.35, .42]];
+  const finger = (f, x, y, z) => { let d = 9; for (let i = 0; i < 3; i++) d = mix(d, cone(x, y, z, f[i], f[i + 1]), .12); return d; };
+  const sdf = (x, y, z) => { let d = 9; for (const [a, b] of palm) d = mix(d, cone(x, y, z, a, b), .55); let t = 9; for (let i = 0; i < 3; i++) t = mix(t, cone(x, y, z, thumb[i], thumb[i + 1]), .3); d = mix(d, t, .75); if (z < 1.6) { let q = 9; for (const f of BONE) q = mix(q, finger(f, x, y, z), .1); d = mix(d, q, .42); } return d; };
+  const s = .17, o = [-4.4, -.5, -4.8], n = [42, 17, 71], id = (i, j, k) => i + n[0] * (j + n[1] * k), val = new Float32Array(n[0] * n[1] * n[2]);
+  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) val[id(i, j, k)] = sdf(o[0] + i * s, o[1] + j * s, o[2] + k * s);
+  const pos = [], nor = [], col = [], tri = [], bone = [], cell = new Int32Array(val.length).fill(-1), g = new T3.Vector3();
+  const put = (x, y, z, c) => { const e = .04; g.set(sdf(x + e, y, z) - sdf(x - e, y, z), sdf(x, y + e, z) - sdf(x, y - e, z), sdf(x, y, z + e) - sdf(x, y, z - e)).normalize(); let f = -1, m = .5; BONE.forEach((b, i) => { const d = finger(b, x, y, z); if (d < m) { m = d; f = i; } }); bone.push(f); pos.push(x, y, z); nor.push(g.x, g.y, g.z);
+    if (!c) { let red = 0, crease = 0; for (const b of BONE) for (let q = 0; q < 4; q++) { const d = Math.hypot(x - b[q][0], z - b[q][2]); red = Math.max(red, Math.exp(-d * d * (q === 3 ? 3 : 5)) * (q === 3 ? .9 : .6)); if (q === 1 || q === 2) for (const w of [-.1, .1]) crease = Math.max(crease, Math.exp(-(((z - b[q][2] - w) / .05) ** 2)) * (Math.abs(x - b[q][0]) < .4 && y > b[q][1] ? .16 : 0)); }
+      const td = Math.hypot(x - thumb[3][0], z - thumb[3][2]); red = Math.max(red, Math.exp(-td * td * 3) * .9); const ao = .62 + .38 * Math.max(0, Math.min(1, sdf(x + g.x * .45, y + g.y * .45, z + g.z * .45) / .42)), v = ao * (1 - crease); c = [v, v * (1 - red * .17), v * (1 - red * .2) * (.9 + ao * .1)]; } col.push(...c); return bone.length - 1; };
+  for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) { // 표면이 지나는 칸마다 점 하나
+    let x = 0, y = 0, z = 0, m = 0; for (let e = 0; e < 12; e++) { const ax = e >> 2, u = e & 1, w = e >> 1 & 1, A = [0, 0, 0]; A[(ax + 1) % 3] = u; A[(ax + 2) % 3] = w; const B = [...A]; B[ax] = 1; const a = val[id(i + A[0], j + A[1], k + A[2])], b = val[id(i + B[0], j + B[1], k + B[2])]; if (a < 0 === b < 0) continue; const t = a / (a - b); x += A[0] + (ax === 0 ? t : 0); y += A[1] + (ax === 1 ? t : 0); z += A[2] + (ax === 2 ? t : 0); m++; }
+    if (m) cell[id(i, j, k)] = put(o[0] + (i + x / m) * s, o[1] + (j + y / m) * s, o[2] + (k + z / m) * s);
+  }
+  for (let k = 1; k < n[2] - 1; k++) for (let j = 1; j < n[1] - 1; j++) for (let i = 1; i < n[0] - 1; i++) for (let ax = 0; ax < 3; ax++) { const p = [i, j, k], q = [i, j, k]; q[ax]++; const a = val[id(...p)] < 0, b = val[id(...q)] < 0; if (a === b) continue; const U = [0, 0, 0], V = [0, 0, 0]; U[(ax + 1) % 3] = 1; V[(ax + 2) % 3] = 1; const at = (u, v) => cell[id(i - U[0] * u - V[0] * v, j - U[1] * u - V[1] * v, k - U[2] * u - V[2] * v)], Q = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)]; if (Q.includes(-1)) continue; const [A, B, C, D] = a ? Q : [Q[0], Q[3], Q[2], Q[1]]; tri.push(A, B, C, A, C, D); }
+  // 손톱: 손끝 위에 얹은 납작한 조각
+  const nail = (b, a, f) => { const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, sp = new T3.SphereGeometry(1, 12, 8), P0 = sp.attributes.position, base = bone.length, w = b[3]; for (let i = 0; i < P0.count; i++) { const sx = P0.getX(i) * w * .66, sy = P0.getY(i) * .1, sz = P0.getZ(i) * w * .95, t = .02 * l; pos.push(b[0] - uz * sx + ux * (sz - t), b[1] + w * .9 + sy - sx * sx * .75 - (sz > 0 ? sz * sz * .8 : 0) - sz * .12, b[2] + ux * sx + uz * (sz - t)); nor.push(P0.getX(i) * .4, .9, P0.getZ(i) * .3); const rim = sz < -w * .55 ? .1 : 0; col.push(1.1 - rim, .98 - rim, .97 - rim); bone.push(f); } for (const v of sp.index.array) tri.push(base + v); };
+  BONE.forEach((f, i) => nail(f[3], f[2], i)); nail(thumb[3], thumb[2], -1);
+  return { pos: Float32Array.from(pos), nor: Float32Array.from(nor), col: Float32Array.from(col), tri, bone };
+})();
+// 손가락 굽히기: 끝 마디부터 차례로 돌린다. c: 0 쫙 편 손, 1 오목하게 쥔 손
+function curl(out, nout, c) {
+  const { pos, nor, bone } = handGeo; for (let v = 0; v < bone.length; v++) { let x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], ny = nor[v * 3 + 1], nz = nor[v * 3 + 2]; const f = bone[v]; if (f >= 0) { const z0 = z; for (let q = 2; q >= 0; q--) { const J = BONE[f][q], w = P.clamp((J[2] - z0 + .22) / .44, 1), a = -c * [.5, .62, .42][q] * Math.max(0, w); if (!a) continue; const s = Math.sin(a), k = Math.cos(a), dy = y - J[1], dz = z - J[2]; y = J[1] + dy * k - dz * s; z = J[2] + dy * s + dz * k; const m = ny * k - nz * s; nz = ny * s + nz * k; ny = m; } } out[v * 3] = x; out[v * 3 + 1] = y; out[v * 3 + 2] = z; nout[v * 3] = nor[v * 3]; nout[v * 3 + 1] = ny; nout[v * 3 + 2] = nz; }
+}
+function makeHand(skin, sleeve) {
+  const h = new T3.Group(), g = new T3.BufferGeometry(); for (const k of ['pos', 'nor', 'col']) g.setAttribute({ pos: 'position', nor: 'normal', col: 'color' }[k], new T3.BufferAttribute(handGeo[k].slice(), 3)); g.setIndex(handGeo.tri);
+  mesh(g, mat(skin, { roughness: .62, vertexColors: true }), 0, 0, 0, h).frustumCulled = false;
+  const V = (x, y) => new T3.Vector2(x, y), cloth = mat(sleeve, { roughness: .95, side: T3.DoubleSide }), sl = mesh(new T3.LatheGeometry([V(1.55, 6.3), V(1.72, 6.05), V(1.86, 6.1), V(1.9, 6.4), V(1.86, 7.5), V(1.8, 7.62), V(2.02, 7.8), V(2.12, 9), V(2.04, 10.2), V(2.3, 12), V(2.24, 14), V(2.6, 18), V(2.9, 30)], 28), cloth, 0, 1, 0, h); sl.rotation.x = Math.PI / 2; sl.scale.z = .82; // 단추 단과 주름진 소매
+  h.userData = { c: 0, sl: cloth, g }; scene.add(h); return h;
+}
+const hands = [makeHand('#e6ab8a', '#e6dcc6'), makeHand('#dc9b70', '#8c2331')];
+// 칠 자리 표시(책 모양을 따라 눕힌 손자국)
+const shape = kind => cv(256, 384, (g) => { // 위에서 본 진짜 손 그림자. 손날은 옆에서 본 모양
+  const a = new Float32Array(handGeo.pos.length), t = handGeo.tri, side = kind === 'blade'; curl(a, new Float32Array(a.length), kind === 'cup' ? 1 : 0); const X = i => side ? 128 + (a[i * 3 + 1] - .8) * 70 : 144 + a[i * 3] * 32, Y = i => 200 + a[i * 3 + 2] * 40;
+  g.fillStyle = '#c62f22'; for (let i = 0; i < t.length; i += 3) { if (a[t[i] * 3 + 2] > 4.1) continue; g.beginPath(); for (let k = 0; k < 3; k++) g.lineTo(X(t[i + k]), Y(t[i + k])); g.fill(); } // 한꺼번에 칠하면 1초가 걸린다
+  const red = cv(256, 384, k => { for (const d of [0, .7, -.7]) k.drawImage(g.canvas, d, d); }), white = cv(256, 384, k => { k.drawImage(red, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = '#fff'; k.fillRect(0, 0, 256, 384); });
+  g.clearRect(0, 0, 256, 384); for (let i = 0; i < 16; i++) g.drawImage(white, Math.cos(i * .3927) * 6, Math.sin(i * .3927) * 6); g.drawImage(red, 0, 0);
+});
+const shapes = {}; for (const k in P.HANDS) shapes[k] = shape(k);
+const mark = (() => {
+  const g = new T3.PlaneGeometry(2, 2, 8, 8); g.rotateX(-Math.PI / 2); const maps = {}; for (const k in shapes) maps[k] = tex(shapes[k]);
+  const m = new T3.Mesh(g, new T3.MeshBasicMaterial({ map: maps.palm, transparent: true, opacity: .6, depthWrite: false })); m.userData = { base: Float32Array.from(g.attributes.position.array), maps }; scene.add(m); return m;
+})();
+function drape() { mark.material.map = mark.userData.maps[hand]; const H = P.HANDS[hand], a = mark.geometry.attributes.position, b = mark.userData.base; for (let i = 0; i < a.count; i++) { const x = P.clamp(b[i * 3] * H.rx + aim.x, book.w / 2), z = P.clamp(b[i * 3 + 2] * H.rz + aim.z, book.d / 2); a.array[i * 3] = x; a.array[i * 3 + 1] = topY + bendH(x, z) + .07; a.array[i * 3 + 2] = z; } a.needsUpdate = true; mark.geometry.computeBoundingSphere(); }
 // 먼지
 const dust = []; const dustGeo = new T3.SphereGeometry(.16, 6, 5);
 function puff(x, z) { if (quiet()) return; for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, d = new T3.Mesh(dustGeo, new T3.MeshBasicMaterial({ color: '#fff4dc', transparent: true })); d.position.set(x + Math.cos(a) * 3, topY + .3, z + Math.sin(a) * 4.2); d.userData = { v: [Math.cos(a) * (9 + Math.random() * 8), 5 + Math.random() * 9, Math.sin(a) * (9 + Math.random() * 8)], t: 0 }; scene.add(d); dust.push(d); } }
@@ -343,7 +377,7 @@ function menu() {
   else { $('start').textContent = has ? `${s} 걸고 한 판` : save.wallet >= b.price ? `${b.name} 사기 ${won(b.price)}` : `${won(b.price - save.wallet)} 모자라요`; $('start').disabled = !has && save.wallet < b.price; }
 }
 $('title').textContent = NAME;
-document.querySelector('.hands').innerHTML = Object.entries(P.HANDS).map(([k, h]) => `<label><input type="radio" name="hand" value="${k}"><span>${h.name}</span></label>`).join('');
+document.querySelector('.hands').innerHTML = Object.entries(P.HANDS).map(([k, h]) => `<label><input type="radio" name="hand" value="${k}"><span><i style="-webkit-mask-image:url(${shapes[k].toDataURL()});mask-image:url(${shapes[k].toDataURL()})"></i>${h.name}</span></label>`).join('');
 document.querySelector('.hands').addEventListener('change', e => { hand = save.hand = e.target.value; store(); showBand(); });
 let look = save.book; // 구경 중인 책(아직 안 산 책일 수 있음)
 for (const k in OPT) $('f-' + k).innerHTML = OPT[k].map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"><span>${k === 'rival' ? `<b>${t}</b><small></small>` : t}</span></label>`).join('');
@@ -494,7 +528,7 @@ function frame(now) {
     else if (mode === 'wait') { y += 4; z += s * 12; sp = 6; }
     h.visible = mode !== 'setup' && (act || Math.abs(h.position.z) < 30);
     const e = 1 - Math.exp(-dt * sp); h.position.x += (x - h.position.x) * e; h.position.y += (y - h.position.y) * e; h.position.z += (z - h.position.z) * e; h.rotation.order = 'YXZ'; h.rotation.x += (rx - h.rotation.x) * e;
-    const down = act && ['aim', 'charge', 'swing', 'sim', 'ai'].includes(mode) ? hand : 'palm', q = 1 - Math.exp(-dt * 16); h.rotation.z += ((down === 'blade' ? -1.35 : 0) - h.rotation.z) * q; h.userData.f.forEach((f, i) => { if (i < 4) f.rotation.x += ((down === 'cup' ? -.42 : 0) - f.rotation.x) * q; }); if (down === 'cup' && rx === 0) h.position.y += (topY + .9 - h.position.y) * e;
+    const down = act && ['aim', 'charge', 'swing', 'sim', 'ai'].includes(mode) ? hand : 'palm', q = 1 - Math.exp(-dt * 16); h.rotation.z += ((down === 'blade' ? -1.35 : 0) - h.rotation.z) * q; const u = h.userData, want = down === 'cup' ? 1 : mode === 'swing' && swing.t < .12 ? -.22 : mode === 'swing' || mode === 'sim' ? 0 : down === 'blade' ? .05 : .3; if (h.visible && Math.abs(want - u.c) > .004) { u.c += (want - u.c) * Math.min(1, q * (mode === 'swing' ? 3 : 1)); curl(u.g.attributes.position.array, u.g.attributes.normal.array, u.c); u.g.attributes.position.needsUpdate = u.g.attributes.normal.needsUpdate = true; } if (down === 'cup' && rx === 0) h.position.y += (topY + .9 - h.position.y) * e;
   });
   if (mode === 'swing') { swing.t += dt; if (swing.t > .2) { const h = hands[who]; h.position.set(aim.x, topY + .05, aim.z); h.rotation.x = 0; swing = null; impact(); } }
   for (let i = dust.length; i--;) { const d = dust[i], u = d.userData; u.t += dt; for (let k = 0; k < 3; k++) u.v[k] *= Math.exp(-dt * 4); d.position.x += u.v[0] * dt; d.position.y += u.v[1] * dt; d.position.z += u.v[2] * dt; d.material.opacity = Math.max(0, .8 - u.t * 1.6); if (u.t > .5) { scene.remove(d); d.material.dispose(); dust.splice(i, 1); } }

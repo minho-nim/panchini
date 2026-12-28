@@ -63,6 +63,7 @@ label>input[type=radio]{position:absolute;opacity:0;inset:0;width:100%;height:10
 #hint{position:absolute;left:0;right:0;bottom:calc(100% + 2px);text-align:center;font-size:16px;-webkit-text-stroke:5px #d9b27c;paint-order:stroke fill;padding:0 12px}
 #me{display:flex;justify-content:space-between;align-items:baseline;min-height:34px}#turn{font:27px/1.1 var(--big)}#me span b{font:21px/1 var(--big)}
 .hands{justify-content:space-between;margin:0 -10px}
+.hands span{display:flex;align-items:center;gap:3px;padding:3px 10px 3px 5px}.hands i{width:23px;height:34px;background:currentColor;-webkit-mask:50%/contain no-repeat;mask:50%/contain no-repeat}.hands label:last-child i{-webkit-mask-size:58% 100%;mask-size:58% 100%}
 #bendrow{display:flex;align-items:center;gap:14px}#bendrow label{white-space:nowrap;min-width:92px}
 #bend{-webkit-appearance:none;appearance:none;display:block;flex:1;width:100%;height:44px;margin:0;cursor:pointer;background:linear-gradient(var(--ink),var(--ink)) 50%/2px 14px no-repeat,linear-gradient(var(--ink),var(--ink)) 50%/100% 2px no-repeat;touch-action:none}
 #bend::-webkit-slider-thumb{-webkit-appearance:none;width:42px;height:24px;border:0;border-radius:2px;background:linear-gradient(90deg,#f4f1ea 32%,#23457d 0);box-shadow:0 2px 2px #0006}
@@ -115,7 +116,7 @@ dialog ul{margin:14px 0;padding-left:18px;font-size:15px;color:var(--soft)}
  #setup header{padding:8px 14px 0;gap:14px;align-items:center}h1{font-size:30px}#setup header p{font-size:13px}#wallet{font-size:19px;display:inline}#f-with{font-size:15px;gap:12px}
  .low,.ctl,#over{width:320px;padding:0 14px 10px}.low{gap:0;max-height:100%;overflow-y:auto}.low .go,#hit{min-height:48px;font-size:20px}#stake{font-size:30px}#less,#more{min-height:46px;width:46px}#bet p{min-width:176px}
  #foe{left:14px;top:12px}#side{right:14px;top:2px;display:flex;flex-direction:row-reverse;align-items:center;gap:14px}#side i{display:inline}#foe b,#side b{font-size:20px}#foe i,#side i{font-size:13px}#talk{font-size:15px}
- .hands span{padding-block:3px}.seg label{min-height:38px}#bend{height:38px}#gauge{height:30px;margin-bottom:6px}#hint{font-size:14px;padding:0 14px}
+ .hands span{padding-block:1px}.hands i{height:28px}.seg label{min-height:38px}#bend{height:38px}#gauge{height:30px;margin-bottom:6px}#hint{font-size:14px;padding:0 14px}
  #hide{width:320px;min-height:150px;font-size:22px}h2{font-size:28px}dialog{padding:14px 22px 6px}dialog ul{display:none}.sw{min-height:40px}
 }
 @media(prefers-reduced-motion:reduce){#shout.on,.fl{animation-name:fade}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
