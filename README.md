@@ -12,5 +12,6 @@
 | `sim.js` | 물리, 규칙, 상대 판단, 모든 숫자 |
 | `game.js` | 3D 화면, 조작, 소리, 차례 진행 |
 | `index.html`, `style.css` | 고르기 화면과 점수판 |
+| `img/`, `manifest.webmanifest` | 앱 아이콘과 링크 공유 그림(게임 화면에서 뽑음) |
 | `vendor/` | Three.js r128 (MIT) |
 | `fonts/`, `scripts/fonts.py` | 쓰는 글자만 남긴 글꼴(SIL OFL 1.1)과 만드는 스크립트 |

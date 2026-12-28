@@ -236,12 +236,12 @@ let art = {};
 function chips() {
   const f = v => art[v] = art[v] || [face(v, false).toDataURL(), face(v, true).toDataURL()], b = coins.filter(P.isBack).length;
   $('chips').innerHTML = coins.map(c => `<i style="background-image:url(${f(c.val)[+P.isBack(c)]})"></i>`).join(''); $('chips').setAttribute('aria-label', `동전 ${coins.length}개 중 ${b}개 넘어감`);
-  $('pot').textContent = save.rule === 'take' ? `남은 동전 ${coins.length}개` : `${b}/${coins.length} 넘김 · 판돈 ${won(coins.length * save.coin)}`;
+  $('pot').textContent = save.rule === 'take' ? `남은 동전 ${coins.length}개` : `판돈 ${won(coins.length * save.coin)}`;
 }
 function hud() {
   const mine = who === 0, s = save.rule === 'take' ? ` ${took[0]} : ${took[1]}` : '';
-  $('turn').textContent = (mine ? '내 차례' : rivalName() + ' 차례') + s; $('turn').className = mine ? '' : 'foe';
-  const on = mode === 'aim' || mode === 'charge'; $('hit').disabled = $('bend').disabled = !on; for (const i of document.querySelectorAll('[name=hand]')) { i.disabled = !on; i.checked = i.value === hand; } document.querySelector('.ctl').classList.toggle('off', !on);
+  $('turn').textContent = (mine ? '내 차례' : rivalName().split(' ').pop() + ' 차례') + s; $('turn').className = mine ? '' : 'foe';
+  const on = mode === 'aim' || mode === 'charge'; $('hit').disabled = $('bend').disabled = !on; for (const i of document.querySelectorAll('[name=hand]')) { i.disabled = !on; i.checked = i.value === hand; } document.querySelector('.ctl').classList.toggle('off', !human(who));
   $('hitt').textContent = !human(who) ? rivalName() + ' 생각 중' : mode === 'charge' ? '지금 놓기!' : '꾹 눌렀다 놓기'; chips();
 }
 function newMatch() {
@@ -291,7 +291,7 @@ function resolve() {
 }
 const pass = () => { who = 1 - who; begin(); };
 function finish(r, amt, why) {
-  $('stamp').hidden = r <= 0;
+  $('stamp').hidden = r <= 0; $('loot').innerHTML = r > 0 ? `<i style="background-image:url(${face(save.coin, false).toDataURL()})"></i>`.repeat(Math.round(amt / save.coin)) : ''; // 딴 동전
   if (save.rival === FRIEND) { mode = 'over'; store(); $('ot').textContent = r > 0 ? '내가 이겼다!' : r < 0 ? '친구가 이겼다!' : '비겼다'; $('om').textContent = r ? `${won(amt)}어치 땄어요. 친구끼리는 주머니 돈이 안 바뀌어요.` : '한 판 더 해서 결판내요.'; $('again').disabled = false; $('over').hidden = false; $('again').focus(); return; }
   mode = 'over'; save.played++; if (r > 0) save.wins[save.book] = (save.wins[save.book] || 0) + 1; save.wallet = Math.max(0, save.wallet + r * amt); store();
   $('ot').textContent = r > 0 ? '이겼다!' : r < 0 ? why || '다 털렸다' : '비겼다'; $('om').textContent = `${r > 0 && save.wins[save.book] === 3 ? '표지에 낙서가 생겼어요! ' : ''}${r > 0 ? won(amt) + ' 땄어요. ' : r < 0 ? won(amt) + ' 잃었어요. ' : ''}주머니에 ${won(save.wallet)}`;
@@ -323,7 +323,7 @@ document.querySelector('.hands').innerHTML = Object.entries(P.HANDS).map(([k, h]
 document.querySelector('.hands').addEventListener('change', e => { hand = save.hand = e.target.value; store(); showBand(); });
 let look = save.book; // 구경 중인 책(아직 안 산 책일 수 있음)
 for (const k in OPT) document.querySelector(`#f-${k} .seg`).innerHTML = OPT[k].map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"><span>${t}</span></label>`).join('');
-function paint() { P.BOOKS.forEach((b, i) => { covers[b.id] = cover(b); document.querySelectorAll('.books span')[i].replaceChildren(covers[b.id]); const L = document.querySelectorAll('.books label')[i], has = save.own.includes(b.id); L.classList.toggle('lock', !has); L.querySelector('em').textContent = has ? (b.plain ? '수능' : b.name.slice(-2)) : b.price.toLocaleString('ko-KR'); }); for (const k in coinMat) delete coinMat[k]; art = {}; setBook(mode === 'setup' ? look : save.book); }
+function paint() { P.BOOKS.forEach((b, i) => { covers[b.id] = cover(b); document.querySelectorAll('.books span')[i].replaceChildren(covers[b.id]); const L = document.querySelectorAll('.books label')[i], has = save.own.includes(b.id); L.classList.toggle('lock', !has); L.querySelector('em').textContent = has ? (b.plain ? '수능' : b.name.slice(-2)) : won(b.price); }); for (const k in coinMat) delete coinMat[k]; art = {}; setBook(mode === 'setup' ? look : save.book); }
 $('setup').addEventListener('change', e => { const k = e.target.name, v = e.target.value; if (k === 'book') { look = v; if (save.own.includes(v)) save.book = v; } else save[k] = k === 'rule' ? v : +v; if (k === 'book' || k === 'open') setBook(look); store(); menu(); deal(P.layout(save.coin, save.n * 2, P.rng(3))); resize(); });
 $('start').onclick = () => {
   if (save.own.includes(look)) return newMatch();
@@ -368,7 +368,7 @@ function resize() {
   const r = id => { const b = $(id).getBoundingClientRect(); return b; };
   let x0 = 0, y0 = 0, x1 = W, y1 = H; // 책이 보여야 하는 빈자리
   if (!$('setup').hidden) { const b = r('setup'); if (b.width < W * .9) x0 = b.right; else y1 = b.top; }
-  else { y0 = document.querySelector('.top').getBoundingClientRect().bottom; const c = document.querySelector('.ctl').getBoundingClientRect(); if (c.left > W * .45) x1 = c.left; else y1 = c.top; }
+  else { y0 = document.querySelector('.top').getBoundingClientRect().bottom; const c = document.querySelector('.ctl').getBoundingClientRect(); if (c.left > W * .45) x1 = c.left; else y1 = c.top - 28; } // 28: 조작판 위에 붙는 안내 테이프
   const w = Math.max(80, x1 - x0), h = Math.max(80, y1 - y0); cam.aspect = W / H;
   const t = Math.tan(cam.fov * Math.PI / 360), need = Math.max((book.d * .88 + 5) / 2 / (t * h / H), (book.w + 4) / 2 / (t * cam.aspect * w / W) + 5);
   camAt.set(0, .86, .51).normalize().multiplyScalar(need); cam.position.copy(camAt); cam.lookAt(0, 0, 0);

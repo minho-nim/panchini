@@ -3,6 +3,16 @@
 <head>
 <meta charset="utf-8">
 <title>파노미노</title>
+<meta name="description" content="교과서를 손바닥으로 쳐서 동전을 넘기는 판치기 게임">
+<meta name="theme-color" content="#b87b45">
+<meta property="og:type" content="website">
+<meta property="og:title" content="파노미노">
+<meta property="og:description" content="교과서를 손바닥으로 쳐서 동전을 넘기는 판치기 게임">
+<meta property="og:image" content="https://minho-nim.github.io/panohmino/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="claude:search" content="파노미노(Panohmino)는 교과서를 손바닥으로 쳐서 동전을 뒤집는 3D 판치기 게임이다. 교과서와 상대를 고르고, 책을 구부리고, 칠 자리와 힘을 정해 동전을 딴다. 나무 책상 위 교과서를 내려다보는 화면이다. Korean coin flipping schoolyard game, panchigi.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="style.css">
@@ -28,11 +38,11 @@
 
 <section id="hud" hidden aria-label="경기">
   <div class="top">
-    <div id="note"><div id="turn"></div><div id="goal"><div id="chips" role="img"></div><span id="pot"></span></div></div>
+    <div id="note"><p><b id="turn"></b><span id="pot"></span></p><div id="chips" role="img"></div></div>
     <button id="pause">메뉴</button>
   </div>
-  <p id="hint" aria-live="polite"></p>
   <div class="ctl">
+    <p id="hint" aria-live="polite"></p>
     <label for="bend"><span>오목하게<small>모임</small></span><b id="bendv">책 구부리기</b><span>볼록하게<small>세게 튐</small></span></label>
     <input id="bend" type="range" min="-100" max="100" value="0" step="5">
     <div class="hands seg" role="radiogroup" aria-label="손 모양"></div>
@@ -43,7 +53,7 @@
 
 <button id="hide" class="go" hidden><i id="hidet"></i><span>선생님이다! 책 숨기기</span></button>
 <div id="shout" aria-live="assertive"></div>
-<section id="over" hidden role="dialog" aria-labelledby="ot"><i id="stamp" aria-hidden="true">참<br>잘했어요</i><h2 id="ot"></h2><p id="om"></p><button id="again" class="go">한 판 더</button><button id="back">다시 고르기</button></section>
+<section id="over" hidden role="dialog" aria-labelledby="ot"><i id="stamp" aria-hidden="true">참<br>잘했어요</i><h2 id="ot"></h2><div id="loot" aria-hidden="true"></div><p id="om"></p><button id="again" class="go">한 판 더</button><button id="back">다시 고르기</button></section>
 <dialog id="menu" aria-labelledby="mt">
   <h2 id="mt">잠깐 멈춤</h2>
   <label class="sw"><input type="checkbox" id="o-sound"><span>소리</span></label>

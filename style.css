@@ -18,7 +18,7 @@ button:disabled{opacity:.45;cursor:default}
 .go{background:var(--scrib) center/100% 100% no-repeat;color:#fff;font:28px/1 var(--sign);min-height:60px;width:100%;text-decoration:none;transition:transform .08s}
 .go:active:not(:disabled){transform:translateY(2px) scale(.985)}
 /* 고르기: 스프링 공책 한 쪽, 왼쪽 여백에 제목 */
-#setup{position:fixed;inset:16px auto 16px 16px;width:452px;display:flex;flex-direction:column;filter:drop-shadow(3px 6px 8px #3a1d0877)}
+#setup{position:fixed;inset:16px auto auto 16px;max-height:calc(100% - 32px);width:452px;display:flex;flex-direction:column;filter:drop-shadow(3px 6px 8px #3a1d0877)}
 #setup::before,.ctl::before,dialog::before,#over::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--paper);-webkit-mask:var(--holes);mask:var(--holes)}
 #setup::before{background:linear-gradient(90deg,#0000 83px,var(--margin) 83px 85px,#0000 85px),var(--paper)}
 #setup header{padding:40px 24px 12px 100px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:2px solid var(--line)}
@@ -57,20 +57,25 @@ details[open] summary{border-bottom:1px solid var(--line)}details[open] summary:
 #hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column}
 #hud button,#hud input,#hud .hands label{pointer-events:auto}
 .top{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:12px 16px 0;padding-top:calc(12px + env(safe-area-inset-top))}
-#note{display:flex;align-items:center;gap:8px 16px;background:repeating-linear-gradient(#0000 0 27px,#a9c3df88 27px 28px),var(--paper);padding:6px 16px 8px;box-shadow:2px 4px 6px #3a1d0855;transform:rotate(-.7deg)}
-#turn{font:26px/1.1 var(--sign);white-space:nowrap}
+#note{display:flex;align-items:center;gap:16px;background:repeating-linear-gradient(#0000 0 27px,#a9c3df88 27px 28px),var(--paper);padding:8px 16px;box-shadow:2px 4px 6px #3a1d0855;transform:rotate(-.7deg)}
+#note p{margin:0;display:grid;gap:4px}
+#turn{font:24px/1 var(--sign);white-space:nowrap}
 #turn.foe{color:var(--red)}
-#goal{display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap}
-#pot{font:23px/1 var(--pen);white-space:nowrap}
-#chips{display:flex;gap:4px}
-#chips i{width:36px;height:36px;border-radius:50%;background-size:cover;box-shadow:0 1px 2px #0006}
+#pot{font:21px/1 var(--pen);white-space:nowrap}
+/* 동전이 많으면 겹쳐 쌓아 쪽지 크기를 지킨다 */
+#chips,#loot{display:flex}
+#chips i+i{margin-left:-6px}
+#chips i,#loot i{width:36px;height:36px;flex:none;border-radius:50%;background-size:cover;box-shadow:0 1px 2px #0006}
 #pause{background:var(--paper);box-shadow:2px 3px 5px #3a1d0855;transform:rotate(1.5deg);text-decoration:none;padding:4px 14px}
 /* 안내는 책상에 붙인 종이테이프 */
-#hint{margin:12px auto 0;background:#f4e7b6ee;color:#43351a;font:24px/1.15 var(--pen);padding:8px 24px;max-width:calc(100% - 32px);text-align:center;transform:rotate(-.6deg);clip-path:polygon(0 0,100% 0,calc(100% - 5px) 17%,100% 34%,calc(100% - 5px) 50%,100% 67%,calc(100% - 5px) 84%,100% 100%,0 100%,5px 84%,0 67%,5px 50%,0 34%,5px 17%)}
+#hint{position:absolute;z-index:1;left:50%;bottom:calc(100% - 14px);width:max-content;margin:0;background:#f4e7b6ee;color:#43351a;font:24px/1.15 var(--pen);padding:8px 24px;max-width:calc(100% - 32px);text-align:center;transform:translateX(-50%) rotate(-.6deg);clip-path:polygon(0 0,100% 0,calc(100% - 5px) 17%,100% 34%,calc(100% - 5px) 50%,100% 67%,calc(100% - 5px) 84%,100% 100%,0 100%,5px 84%,0 67%,5px 50%,0 34%,5px 17%)}
 #hint:empty{visibility:hidden}
 .ctl{position:relative;z-index:0;margin:auto auto 0;width:min(480px,100%);padding:32px 20px calc(16px + env(safe-area-inset-bottom));filter:drop-shadow(0 -2px 6px #3a1d0855)}
-.ctl.off>*{opacity:.45}
+.ctl.off>:not(#hint,#hit){opacity:.4}
+/* 상대 차례에는 빨간 칠을 지우고 연필 글씨만 */
+.ctl.off #hit{background:none;color:var(--soft);opacity:1}#hit:disabled{opacity:1}
 .ctl label[for]{display:flex;justify-content:space-between;align-items:center;font:23px/1 var(--pen)}
+body:has(#over:not([hidden])) .ctl{visibility:hidden}
 .ctl small{font:14px/1 "Gowun Dodum",sans-serif;color:var(--soft);margin-left:6px}
 .ctl b{font:18px/1 var(--sign)}
 /* 연필 선 위를 미는 지우개 */
@@ -99,6 +104,7 @@ details[open] summary{border-bottom:1px solid var(--line)}details[open] summary:
 #over,dialog{z-index:1;color:var(--ink);background:none;border:0;padding:48px 28px 24px;filter:drop-shadow(4px 10px 14px #2a1200aa)}
 #over{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-1deg);width:min(380px,calc(100% - 32px));display:grid;justify-items:start}
 h2{font:46px/1.05 var(--sign);margin:0}
+#loot{margin-top:12px}#loot:empty{display:none}#loot i{width:56px;height:56px}#loot i+i{margin-left:-12px}
 #over p{margin:12px 0 20px;font:25px/1.25 var(--pen)}
 #back{justify-self:center;margin-top:8px}
 #stamp{position:absolute;right:20px;top:36px;width:104px;height:104px;border-radius:50%;border:4px solid var(--red);box-shadow:inset 0 0 0 4px var(--paper),inset 0 0 0 6px var(--red);color:var(--red);font:23px/1.05 var(--sign);font-style:normal;display:grid;place-content:center;text-align:center;transform:rotate(14deg);opacity:.86}
@@ -112,6 +118,8 @@ dialog #quit{display:block;margin:8px auto 0}
 .sw input:checked::after{content:"";position:absolute;left:5px;top:-9px;width:12px;height:25px;border:solid var(--red);border-width:0 4px 4px 0;transform:rotate(40deg)}
 #fail{position:fixed;inset:auto 16px 45%;background:var(--paper);padding:16px;text-align:center}
 @media(min-width:761px) and (min-height:760px){.books{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 20px}}
+/* 넓은 화면: 조작판을 오른쪽에 두어 책이 세로를 다 쓴다 */
+@media(min-width:1000px) and (min-height:521px){.ctl{position:absolute;right:32px;bottom:32px;margin:0;width:400px;padding-bottom:24px}}
 @media(max-width:760px){
  #setup{width:auto;inset:auto 0 0;max-height:70%}
  #setup::before{background:linear-gradient(90deg,#0000 71px,var(--margin) 71px 73px,#0000 73px),var(--paper)}
@@ -121,11 +129,11 @@ dialog #quit{display:block;margin:8px auto 0}
  .books label{flex:0 0 74px;scroll-snap-align:center}
  .seg{gap:0}.seg span{padding:2px 6px;font-size:23px}#f-rival .seg{flex-wrap:wrap}
  #setup footer{padding:8px 16px calc(12px + env(safe-area-inset-bottom))}
- #note{flex-wrap:wrap;max-width:264px;padding:6px 14px 8px}#goal{display:contents}#chips{order:3;width:100%}.top{align-items:flex-start;padding-inline:12px}
+ #note{gap:12px;padding:8px 12px}#chips i{width:32px;height:32px}#chips i+i{margin-left:-8px}.top{gap:8px;padding-inline:12px}
 }
 @media(max-height:520px) and (orientation:landscape){
  .ctl{position:absolute;right:0;top:0;bottom:0;margin:0;width:min(330px,44%);padding-top:76px}
  #pause{position:absolute;right:16px;top:28px;box-shadow:none;transform:none;z-index:2}
- #bend{height:36px}#gauge{height:34px}#hit{min-height:54px}#hint{margin-left:16px}#setup{width:min(420px,58%);inset:0 auto 0 0}#setup header{padding-top:32px}#hide{min-height:140px}dialog{padding:36px 24px 12px}dialog ul{display:none}.sw{min-height:40px}
+ #bend{height:36px}#gauge{height:34px}#hit{min-height:54px}#hint{left:16px;bottom:auto;top:28px;max-width:calc(100% - 104px);font-size:19px;padding:6px 14px;transform:none}.books em{font-size:15px}#setup{width:min(420px,58%);inset:0 auto 0 0;max-height:none}#setup header{padding-top:32px}#hide{min-height:140px}dialog{padding:36px 24px 12px}dialog ul{display:none}.sw{min-height:40px}
 }
 @media(prefers-reduced-motion:reduce){#shout.on,.fl{animation-name:fade}.books span,.go{transition:none}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}

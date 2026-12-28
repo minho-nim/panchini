@@ -1,0 +1,13 @@
+{
+  "name": "파노미노",
+  "short_name": "파노미노",
+  "lang": "ko",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#b87b45",
+  "theme_color": "#b87b45",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
