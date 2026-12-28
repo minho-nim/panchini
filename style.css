@@ -1,0 +1,71 @@
+:root{color-scheme:light;--ink:#16264d;--paper:#fdfdf8;--line:#b9c9e6;--red:#d3202f;--wood:#b87b45;--sel:#ffd84d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;word-break:keep-all;overflow:hidden;background:var(--wood);color:var(--ink);font:16px/1.45 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+h1,h2,legend,button,#turn,#shout,#wallet{font-family:"Do Hyeon","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:400}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}
+button{font-size:17px;color:inherit;min-height:44px;border:2px solid var(--ink);background:var(--paper);border-radius:6px;padding:6px 12px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible+span,input[type=range]:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+.go{background:var(--red);color:#fff;font-size:23px;min-height:56px;width:100%}
+/* 고르기 화면: 줄 공책 */
+#setup{position:fixed;inset:0 auto 0 0;width:440px;background:var(--paper);display:flex;flex-direction:column;box-shadow:8px 0 24px #3a1d0855;padding-left:env(safe-area-inset-left)}
+#setup header{padding:22px 24px 10px;position:relative;padding-top:calc(22px + env(safe-area-inset-top))}
+h1{font-size:46px;line-height:1;margin:0}
+header p{margin:6px 0 0}
+#wallet{position:absolute;right:24px;top:calc(30px + env(safe-area-inset-top));font-size:24px;color:var(--red)}
+.opts{flex:1;overflow-y:auto;padding:0 24px 12px}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:8px 0 12px}
+legend{font-size:19px;padding:0;float:left;width:100%}
+legend+*{clear:both;padding-top:8px}
+fieldset p{margin:8px 0 0;font-size:15px}
+.books{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.books label{cursor:pointer;display:block}
+.books span{display:block;border-radius:4px;transition:transform .15s}
+.books canvas{display:block;width:100%;border-radius:3px;box-shadow:1px 3px 6px #0005}
+.books input:checked+span{transform:translateY(-4px);outline:4px solid var(--red);outline-offset:1px}
+.seg{display:flex;gap:6px}
+.seg label{flex:1;position:relative;cursor:pointer}
+label>input[type=radio]{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.books label{position:relative}
+.seg span{display:grid;place-items:center;min-height:44px;border:1.5px solid var(--ink);border-radius:6px;text-align:center;padding:2px 4px}
+.seg input:checked+span{background:var(--ink);color:#fff}
+.seg input:disabled+span{opacity:.35}
+#setup footer{padding:12px 24px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+/* 경기 */
+#hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column}
+#hud button,#hud input{pointer-events:auto}
+.top{display:flex;gap:12px;align-items:center;background:var(--paper);padding:8px 16px;padding-top:calc(8px + env(safe-area-inset-top));box-shadow:0 2px 10px #3a1d0855}
+#turn{font-size:22px;white-space:nowrap}
+#turn.foe{color:var(--red)}
+#chips{flex:1;display:flex;gap:6px;justify-content:center}
+#chips i{width:28px;height:28px;border-radius:50%;background:#dfe3ea;border:2px solid #7d8798;font:13px/24px "Do Hyeon",sans-serif;text-align:center;font-style:normal;color:#3b4456}
+#chips i.b{background:var(--sel);border-color:#a47a00;color:#4a3600}
+.tools{display:flex;gap:6px}
+.tools button{font-size:15px;padding:4px 10px;border-width:1.5px;white-space:nowrap}
+#hint{margin:12px auto 0;background:#16264de6;color:#fff;border-radius:6px;padding:6px 14px;max-width:calc(100% - 32px);text-align:center}
+#hint:empty{visibility:hidden}
+.ctl{margin:auto auto 0;width:min(480px,100%);background:var(--paper);padding:10px 16px calc(14px + env(safe-area-inset-bottom));border-radius:12px 12px 0 0;box-shadow:0 -2px 14px #3a1d0855}
+.ctl.off>*{opacity:.5}
+.ctl label{display:flex;justify-content:space-between;align-items:center;font-size:15px;text-align:center}
+.ctl small{display:block;font-size:13px}
+.ctl b{font-size:16px}
+#bend{width:100%;height:36px;margin:0 0 6px;accent-color:var(--ink);touch-action:none}
+#hit{position:relative;overflow:hidden;min-height:64px;background:var(--ink);border-color:var(--ink);touch-action:none}
+#fill{position:absolute;inset:0;background:var(--red);transform:scaleX(0);transform-origin:left}
+#last{position:absolute;top:0;bottom:0;width:3px;background:var(--sel)}
+#hitt{position:relative}
+#shout{position:fixed;left:0;right:0;top:34%;text-align:center;font-size:clamp(52px,13vw,104px);line-height:1;color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;pointer-events:none;opacity:0}
+#shout.on{animation:pop 1.1s both}
+@keyframes pop{0%{opacity:0;transform:scale(1.7)}14%{opacity:1;transform:scale(.95)}22%,75%{opacity:1;transform:none}100%{opacity:0}}
+#over{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100% - 32px));background:var(--paper);border-radius:12px;padding:24px;text-align:center;box-shadow:0 12px 50px #2a1200aa;display:grid;gap:10px}
+h2{font-size:40px;line-height:1.05;margin:0}#over p{margin:0 0 6px}
+#fail{position:fixed;inset:auto 16px 45%;background:var(--paper);padding:16px;text-align:center}
+@media(max-width:760px){
+ #setup{width:auto;inset:32% 0 0;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #3a1d0855}
+ #setup header{padding:14px 18px 8px}h1{font-size:34px}header p{display:none}#wallet{right:18px;top:18px}
+ .opts{padding:0 18px 8px}#setup footer{padding:10px 18px calc(12px + env(safe-area-inset-bottom))}
+ .top{flex-wrap:wrap;padding-inline:12px;gap:4px 8px}#turn{flex:1}#chips{order:3;flex:1 0 100%}
+}
+@media(prefers-reduced-motion:reduce){#shout.on{animation-duration:1.1s;animation-name:fade}.books span{transition:none}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}

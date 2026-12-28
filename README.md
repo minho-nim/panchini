@@ -1,1 +1,14 @@
-# panohmino
+# 파노미노 (Panohmino)
+
+교과서를 손바닥으로 쳐서 동전을 넘기는 판치기 웹 게임. 판 + oh! + mino.
+
+- 해 보기: `npm start` 뒤 http://localhost:5188
+- 시험: `npm test` (물리와 모의 대국)
+- 기획과 숫자: [docs/game-design.md](docs/game-design.md)
+
+| 파일 | 하는 일 |
+| --- | --- |
+| `sim.js` | 물리, 규칙, 상대 판단, 모든 숫자 |
+| `game.js` | 3D 화면, 조작, 소리, 차례 진행 |
+| `index.html`, `style.css` | 고르기 화면과 점수판 |
+| `vendor/` | Three.js r128 (MIT) |

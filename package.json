@@ -1,0 +1,1 @@
+{ "name": "panohmino", "version": "0.1.0", "private": true, "description": "파노미노 — 교과서 판치기 웹 게임", "scripts": { "test": "node test.js", "start": "python3 -m http.server 5188" } }

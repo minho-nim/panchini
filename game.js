@@ -1,0 +1,302 @@
+// 파노미노 화면·조작·소리·차례. 물리와 숫자는 sim.js
+{
+const NAME = '파노미노'; // 게임 이름은 여기와 index.html의 title
+const P = window.Pan, $ = id => document.getElementById(id), rand = P.rng(Date.now());
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const won = n => n.toLocaleString('ko-KR') + '원';
+
+/* ---------- 저장 ---------- */
+const KEY = 'panohmino-v1';
+const save = { wallet: 2000, book: 'kor', rival: 0, rule: 'sweep', slaps: 1, coin: 100, n: 2, mute: false, played: 0 };
+try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* 저장 없이도 된다 */ }
+if (!P.BOOKS.some(b => b.id === save.book)) save.book = 'kor';
+if (!P.COINS[save.coin]) save.coin = 100;
+if (!P.RIVALS[save.rival]) save.rival = 0;
+if (!Number.isFinite(save.wallet)) save.wallet = 2000;
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* 무시 */ } };
+
+/* ---------- 그림(캔버스로 직접 그림) ---------- */
+function cv(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
+const F = '"Do Hyeon","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const COVER = {
+  kor(g, w, h) { // 산과 해, 기러기
+    g.fillStyle = '#f4b83f'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#e4572e'; g.beginPath(); g.arc(w * .68, h * .5, w * .17, 0, 7); g.fill();
+    [['#2f7f86', .6, .13], ['#1f5d6b', .7, .1], ['#143f52', .82, .07]].forEach(([c, y, a], k) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 8) g.lineTo(x, h * y - Math.abs(Math.sin(x / w * (4 + k * 2) + k * 1.3)) * h * a); g.lineTo(w, h); g.fill(); });
+    g.strokeStyle = '#143f52'; g.lineWidth = 5; for (const [x, y] of [[.2, .4], [.3, .36], [.4, .41]]) { g.beginPath(); g.arc(w * x - 13, h * y, 13, 3.6, 5.9); g.arc(w * x + 11, h * y, 13, 3.5, 5.8); g.stroke(); }
+  },
+  math(g, w, h) { // 도형
+    g.fillStyle = '#2456a6'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#4b7ac4'; g.lineWidth = 2; for (let i = 0; i < w; i += 32) { g.beginPath(); g.moveTo(i, h * .34); g.lineTo(i, h); g.stroke(); } for (let i = h * .34; i < h; i += 32) { g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); }
+    g.fillStyle = '#ff6f59'; g.beginPath(); g.moveTo(w * .15, h * .88); g.lineTo(w * .15, h * .5); g.lineTo(w * .62, h * .88); g.fill();
+    g.fillStyle = '#ffd84d'; g.beginPath(); g.arc(w * .67, h * .56, w * .19, 0, 7); g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(w * .15, h * .88 - 34, 34, 34); g.beginPath(); g.moveTo(w * .67, h * .56); g.lineTo(w * .86, h * .56); g.stroke();
+  },
+  atlas(g, w, h) { // 지구본
+    g.fillStyle = '#e9efe9'; g.fillRect(0, 0, w, h); const x = w * .5, y = h * .63, r = w * .36;
+    g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#2d8fc4'; g.fill(); g.clip();
+    g.fillStyle = '#e6c15a'; for (const [a, b, c, d, e] of [[-.45, -.45, .42, .3, .4], [-.25, .3, .2, .42, -.2], [.45, -.3, .4, .45, .5], [.6, .5, .24, .16, 0]]) { g.beginPath(); g.ellipse(x + a * r, y + b * r, c * r, d * r, e, 0, 7); g.fill(); }
+    g.strokeStyle = '#ffffff99'; g.lineWidth = 3; for (const k of [.35, .75]) { g.beginPath(); g.ellipse(x, y, r * k, r, 0, 0, 7); g.stroke(); } for (const k of [-.5, 0, .5]) { g.beginPath(); g.moveTo(x - r, y + k * r); g.lineTo(x + r, y + k * r); g.stroke(); } g.restore();
+    g.strokeStyle = '#7a2e1d'; g.lineWidth = 12; g.beginPath(); g.arc(x, y, r + 16, -1.2, 1.9); g.stroke();
+  },
+  music(g, w, h) { // 오선과 음표
+    g.fillStyle = '#f2849e'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff3e2'; g.fillRect(0, h * .42, w, h * .4);
+    g.strokeStyle = '#7a2348'; g.lineWidth = 4; for (let i = 0; i < 5; i++) { g.beginPath(); for (let x = 0; x <= w; x += 10) g.lineTo(x, h * (.5 + i * .055) + Math.sin(x / w * 6) * 12); g.stroke(); }
+    g.fillStyle = '#7a2348'; for (const [a, b] of [[.2, .66], [.42, .58], [.62, .69], [.82, .56]]) { const x = w * a, y = h * b; g.beginPath(); g.ellipse(x, y, 25, 18, -.4, 0, 7); g.fill(); g.fillRect(x + 18, y - 110, 7, 108); g.beginPath(); g.moveTo(x + 18, y - 110); g.quadraticCurveTo(x + 62, y - 80, x + 48, y - 42); g.quadraticCurveTo(x + 48, y - 72, x + 18, y - 82); g.fill(); }
+  }
+};
+const cover = b => cv(512, Math.round(512 * b.d / b.w), (g, w, h) => {
+  COVER[b.id](g, w, h);
+  const dark = b.id === 'math'; g.fillStyle = dark ? '#fff' : '#16264d'; g.textBaseline = 'top';
+  g.font = `${b.name.length > 3 ? 84 : 150}px ${F}`; g.fillText(b.name, 40, 62); g.font = `34px ${F}`; g.fillText('초등학교 5-2', 44, 28);
+  g.fillStyle = '#0003'; g.fillRect(0, 0, 14, h); g.fillStyle = '#fff3'; g.fillRect(14, 0, 4, h);
+  // 이름 칸
+  g.fillStyle = '#fff'; g.fillRect(w - 226, h - 84, 196, 56); g.fillStyle = '#16264d'; g.font = `25px ${F}`; g.fillText('5학년 3반 미노', w - 212, h - 68);
+});
+const metal = v => v === 10 ? ['#d99a63', '#8a4f25'] : ['#dfe3e8', '#69727f'];
+function face(v, back) {
+  return cv(256, 256, (g) => {
+    const [a, d] = metal(v), G = g.createRadialGradient(95, 80, 10, 128, 128, 135); G.addColorStop(0, '#fff'); G.addColorStop(.35, a); G.addColorStop(1, d);
+    g.fillStyle = G; g.fillRect(0, 0, 256, 256); g.strokeStyle = d; g.lineWidth = 7; g.beginPath(); g.arc(128, 128, 114, 0, 7); g.stroke();
+    if (back) { // 숫자 면은 노랗게 칠해 한눈에 구분
+      g.fillStyle = '#ffd84d'; g.beginPath(); g.arc(128, 128, 110, 0, 7); g.fill(); g.fillStyle = '#4a3600'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${v > 99 ? 118 : 150}px ${F}`; g.fillText(v, 128, 132);
+    } else {
+      g.fillStyle = d; g.strokeStyle = d; g.lineCap = 'round'; g.lineWidth = 8;
+      if (v === 500) { g.beginPath(); g.ellipse(125, 135, 42, 17, -.4, 0, 7); g.fill(); g.beginPath(); g.moveTo(122, 134); g.quadraticCurveTo(70, 110, 48, 58); g.quadraticCurveTo(110, 60, 142, 122); g.moveTo(130, 128); g.quadraticCurveTo(170, 60, 212, 62); g.quadraticCurveTo(200, 120, 146, 144); g.fill(); g.beginPath(); g.moveTo(160, 120); g.quadraticCurveTo(190, 130, 204, 106); g.moveTo(90, 150); g.lineTo(52, 196); g.moveTo(98, 154); g.lineTo(68, 204); g.stroke(); }
+      else if (v === 100) { g.beginPath(); g.moveTo(66, 208); g.quadraticCurveTo(76, 164, 128, 160); g.quadraticCurveTo(180, 164, 190, 208); g.fill(); g.beginPath(); g.ellipse(128, 118, 35, 44, 0, 0, 7); g.fill(); g.fillRect(74, 84, 108, 13); g.beginPath(); g.arc(128, 82, 30, 3.14, 0); g.fill(); }
+      else if (v === 50) { g.beginPath(); g.moveTo(112, 210); g.quadraticCurveTo(108, 100, 168, 54); g.stroke(); for (let i = 0; i < 7; i++) for (const s of [-1, 1]) { g.beginPath(); g.ellipse(116 + i * 7 + s * 17, 150 - i * 14, 8, 17, s * .6 + .3, 0, 7); g.fill(); } }
+      else { for (let i = 0; i < 4; i++) { g.fillRect(74 + i * 13, 178 - i * 34, 108 - i * 26, 9); g.fillRect(88 + i * 13, 186 - i * 34, 80 - i * 26, 24); } g.fillRect(60, 206, 136, 10); g.fillRect(124, 44, 8, 34); }
+    }
+  });
+}
+const desk = () => cv(1024, 1024, (g) => {
+  g.fillStyle = '#c58a52'; g.fillRect(0, 0, 1024, 1024); const r = P.rng(4);
+  for (let i = 0; i < 420; i++) { const y = r() * 1024, a = r() * 14; g.strokeStyle = r() < .5 ? `rgba(110,60,22,${.05 + r() * .16})` : `rgba(255,214,150,${r() * .16})`; g.lineWidth = 1 + r() * 3; g.beginPath(); for (let x = 0; x <= 1024; x += 32) g.lineTo(x, y + Math.sin(x / 1024 * 6.283 + i) * a); g.stroke(); }
+  g.fillStyle = '#6b3a1566'; g.font = `44px ${F}`; g.save(); g.translate(120, 250); g.rotate(-.12); g.fillText('선 넘지 마', 0, 0); g.restore(); g.save(); g.translate(730, 850); g.rotate(.1); g.fillText('미노 왔다 감', 0, 0); g.restore();
+  g.strokeStyle = '#6b3a1577'; g.lineWidth = 4; g.beginPath(); g.moveTo(880, 180); g.bezierCurveTo(840, 130, 790, 190, 880, 250); g.bezierCurveTo(970, 190, 920, 130, 880, 180); g.stroke();
+  for (const x of [300, 720]) { const l = g.createLinearGradient(x, 0, x + 260, 90); l.addColorStop(0, '#fff2c800'); l.addColorStop(.5, '#fff2c84d'); l.addColorStop(1, '#fff2c800'); g.fillStyle = l; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 200, 0); g.lineTo(x + 20, 1024); g.lineTo(x - 180, 1024); g.fill(); }
+});
+
+/* ---------- 3D ---------- */
+const T3 = window.THREE; let ren;
+try { ren = new T3.WebGLRenderer({ canvas: $('view'), antialias: true }); } catch (e) { $('fail').hidden = false; $('setup').hidden = true; throw e; }
+ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.shadowMap.enabled = true; ren.shadowMap.type = T3.PCFSoftShadowMap; ren.outputEncoding = T3.sRGBEncoding;
+const scene = new T3.Scene(); scene.background = new T3.Color('#a86c3a');
+const cam = new T3.PerspectiveCamera(36, 1, 1, 300);
+scene.add(new T3.HemisphereLight('#fff6e6', '#b98a5c', .72));
+const sun = new T3.DirectionalLight('#fff0cf', .75); sun.position.set(-22, 42, -14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 5, far: 100 }); sun.shadow.bias = -.0006; sun.shadow.radius = 3; scene.add(sun);
+const tex = c => { const t = new T3.CanvasTexture(c); t.encoding = T3.sRGBEncoding; t.anisotropy = 8; return t; };
+const mat = (color, o) => new T3.MeshStandardMaterial({ color: new T3.Color(color).convertSRGBToLinear(), roughness: .8, ...o });
+const mesh = (geo, m, x = 0, y = 0, z = 0, par = scene) => { const o = new T3.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; par.add(o); return o; };
+const deskTex = tex(desk()); deskTex.wrapS = deskTex.wrapT = T3.MirroredRepeatWrapping; deskTex.repeat.set(2.4, 2.4); deskTex.offset.set(.3, .3);
+const table = mesh(new T3.PlaneGeometry(170, 170), new T3.MeshStandardMaterial({ map: deskTex, roughness: .7 })); table.rotation.x = -Math.PI / 2; table.castShadow = false;
+{ // 연필과 지우개
+  const p = new T3.Group(); scene.add(p); p.position.set(16.5, .45, -3); p.rotation.y = .25; p.rotation.x = Math.PI / 2;
+  mesh(new T3.CylinderGeometry(.42, .42, 13, 6), mat('#2f9e5b'), 0, 0, 0, p); mesh(new T3.ConeGeometry(.42, 1.5, 6), mat('#efc995'), 0, 7.25, 0, p); mesh(new T3.ConeGeometry(.14, .5, 6), mat('#222'), 0, 7.8, 0, p);
+  const e = mesh(new T3.BoxGeometry(2.4, 1.2, 4.6), mat('#fafafa'), -15.8, .6, 6); e.rotation.y = .4; mesh(new T3.BoxGeometry(2.5, 1.3, 3), mat('#2456a6'), 0, 0, .8, e);
+}
+let book, bookMesh, topY = 0, bendNow = 0, wob = null;
+const covers = {};
+const bendH = (x, z) => { // 구부러진 책의 높이(윗면 기준)
+  const u = 2 * x / book.w, h = bendNow > 0 ? bendNow * 1.9 * (1 - u * u) : -bendNow * 1.9 * u * u;
+  return h - (wob ? wob.a * Math.exp(-((x - wob.x) ** 2 + (z - wob.z) ** 2) / 50) : 0);
+};
+function setBook(id) {
+  book = P.BOOKS.find(b => b.id === id); topY = book.h;
+  if (bookMesh) { scene.remove(bookMesh); bookMesh.geometry.dispose(); }
+  const g = new T3.BoxGeometry(book.w, book.h, book.d, 28, 1, 20); g.translate(0, book.h / 2, 0);
+  const pages = tex(cv(64, 64, (c) => { c.fillStyle = '#f3ead6'; c.fillRect(0, 0, 64, 64); for (let i = 0; i < 64; i += 4) { c.fillStyle = '#cbbd9f'; c.fillRect(0, i, 64, 1); } }));
+  const side = new T3.MeshStandardMaterial({ map: pages, roughness: 1 }), spine = mat({ kor: '#d99a22', math: '#1b4180', atlas: '#c3cfc6', music: '#cf5f7c' }[id]);
+  const top = new T3.MeshStandardMaterial({ map: tex(covers[id]), roughness: .55 });
+  bookMesh = mesh(g, [side, spine, top, spine, side, side]); bookMesh.userData.base = Float32Array.from(g.attributes.position.array);
+}
+function shapeBook() {
+  const a = bookMesh.geometry.attributes.position, b = bookMesh.userData.base;
+  for (let i = 0; i < a.count; i++) a.array[i * 3 + 1] = b[i * 3 + 1] + bendH(b[i * 3], b[i * 3 + 2]) * (b[i * 3 + 1] > 0.01 || Math.abs(bendNow) > .02 ? 1 : 0);
+  a.needsUpdate = true; bookMesh.geometry.computeVertexNormals();
+}
+const coinMat = {};
+function coinMesh(c) {
+  if (!coinMat[c.val]) { const t = [face(c.val, false), face(c.val, true)].map(tex); for (const x of t) { x.center.set(.5, .5); x.rotation = Math.PI / 2; } const o = { metalness: .25, roughness: .4 }; coinMat[c.val] = [mat(metal(c.val)[1], o), new T3.MeshStandardMaterial({ map: t[0], ...o }), new T3.MeshStandardMaterial({ map: t[1], ...o })]; }
+  return mesh(new T3.CylinderGeometry(c.r, c.r, P.T, 40), coinMat[c.val]);
+}
+// 손: 길이 약 10cm, 손끝이 -z
+function makeHand(skin, sleeve) {
+  const h = new T3.Group(), m = mat(skin, { roughness: .65 });
+  const s = new T3.Shape(); s.moveTo(-1.7, 1.9); s.quadraticCurveTo(-2.3, 0, -2, -1.6); s.quadraticCurveTo(0, -2.3, 2, -1.6); s.quadraticCurveTo(2.2, 0, 1.4, 1.9); s.quadraticCurveTo(0, 2.5, -1.7, 1.9);
+  const palm = mesh(new T3.ExtrudeGeometry(s, { depth: .5, bevelEnabled: true, bevelSize: .4, bevelThickness: .4, bevelSegments: 5, curveSegments: 12 }), m, 0, .95, 1.4, h); palm.rotation.x = Math.PI / 2;
+  const finger = (x, z, len, r, a) => { const f = new T3.Group(); f.position.set(x, .6, z); f.rotation.y = a; h.add(f); const c = mesh(new T3.CylinderGeometry(r * .88, r, len, 14), m, 0, 0, -len / 2, f); c.rotation.x = -Math.PI / 2; mesh(new T3.SphereGeometry(r * .88, 14, 10), m, 0, 0, -len, f); mesh(new T3.SphereGeometry(r, 14, 10), m, 0, 0, 0, f); const n = mesh(new T3.SphereGeometry(r * .6, 12, 8), mat('#f8cdbd', { roughness: .3 }), 0, r * .55, -len, f); n.scale.set(1, .5, 1.3); };
+  finger(-1.7, -.4, 2.7, .5, .16); finger(-.62, -.7, 3.4, .53, .04); finger(.5, -.7, 3.2, .52, -.05); finger(1.55, -.3, 2.4, .45, -.2); finger(-2, 1.9, 2.6, .56, .85);
+  const w = mesh(new T3.CylinderGeometry(1.45, 1.35, 4, 20), m, 0, .8, 4.9, h); w.rotation.x = Math.PI / 2; w.scale.z = .72;
+  const c = mesh(new T3.CylinderGeometry(1.95, 1.8, 1, 24), mat('#fff'), 0, .95, 6.6, h); c.rotation.x = Math.PI / 2; const sl = mesh(new T3.CylinderGeometry(2.7, 2.1, 22, 24), mat(sleeve), 0, 1.2, 17.6, h); sl.rotation.x = Math.PI / 2;
+  scene.add(h); return h;
+}
+const hands = [makeHand('#f0b48c', '#1f2f5c'), makeHand('#dc9b70', '#8c2331')]; hands[1].rotation.y = Math.PI;
+// 칠 자리 표시(책 모양을 따라 눕힌 손자국)
+const mark = (() => {
+  const t = tex(cv(256, 384, (g) => { g.fillStyle = '#d3202f'; g.strokeStyle = '#d3202f'; g.globalAlpha = 1; g.lineCap = 'round'; g.beginPath(); g.ellipse(128, 262, 74, 82, 0, 0, 7); g.fill(); for (const [x, y, X, Y, w] of [[76, 200, 58, 82, 36], [112, 190, 106, 40, 38], [148, 190, 152, 50, 38], [180, 206, 200, 104, 32], [70, 290, 22, 206, 40]]) { g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); } }));
+  const g = new T3.PlaneGeometry(P.CFG.handX * 2, P.CFG.handZ * 2, 8, 8); g.rotateX(-Math.PI / 2);
+  const m = new T3.Mesh(g, new T3.MeshBasicMaterial({ map: t, transparent: true, opacity: .5, depthWrite: false })); m.userData.base = Float32Array.from(g.attributes.position.array); scene.add(m); return m;
+})();
+function drape() { const a = mark.geometry.attributes.position, b = mark.userData.base; for (let i = 0; i < a.count; i++) { const x = P.clamp(b[i * 3] + aim.x, book.w / 2), z = P.clamp(b[i * 3 + 2] + aim.z, book.d / 2); a.array[i * 3] = x; a.array[i * 3 + 1] = topY + bendH(x, z) + .07; a.array[i * 3 + 2] = z; } a.needsUpdate = true; mark.geometry.computeBoundingSphere(); }
+// 먼지
+const dust = []; const dustGeo = new T3.SphereGeometry(.16, 6, 5);
+function puff(x, z) { if (calm) return; for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, d = new T3.Mesh(dustGeo, new T3.MeshBasicMaterial({ color: '#fff4dc', transparent: true })); d.position.set(x + Math.cos(a) * 3, topY + .3, z + Math.sin(a) * 4.2); d.userData = { v: [Math.cos(a) * (9 + Math.random() * 8), 5 + Math.random() * 9, Math.sin(a) * (9 + Math.random() * 8)], t: 0 }; scene.add(d); dust.push(d); } }
+
+/* ---------- 소리 ---------- */
+let ac;
+const wake = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { ac = null; } };
+function tone(f, t, vol, type = 'sine', to = f, at = 0) { if (!ac || save.mute) return; const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, n); o.frequency.exponentialRampToValueAtTime(to, n + t); g.gain.setValueAtTime(vol, n); g.gain.exponentialRampToValueAtTime(.0001, n + t); o.connect(g).connect(ac.destination); o.start(n); o.stop(n + t); }
+function bang(p) { if (!ac || save.mute) return; const n = ac.sampleRate * .16 | 0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / n * 9); const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = 900 + p * 3200; g.gain.value = .25 + p * .6; s.connect(f).connect(g).connect(ac.destination); s.start(); tone(150 - book.h * 18, .2, .3 + p * .4, 'sine', 45); }
+let lastClink = 0;
+function clink(c, v) { const t = performance.now(); if (t - lastClink < 28) return; lastClink = t; const f = 5200 - c.r * 1500 + Math.random() * 300, a = Math.min(.09, v / 900); tone(f, .16, a); tone(f * 1.53, .1, a * .6); }
+
+/* ---------- 경기 ---------- */
+let mode = 'setup', coins = [], meshes = [], who = 0, left = 1, took = [0, 0], turns = 0, first = 0, before = null, token = 0;
+const aim = { x: 4.6, z: 1.5 }; let bend = 0, power = 0, charge0 = 0, swing = null, acc = 0, slow = 0, shake = 0;
+const later = (ms, fn) => { const t = token; setTimeout(() => t === token && fn(), ms); };
+function deal(list) { for (const m of meshes) scene.remove(m); coins = list; meshes = coins.map(coinMesh); }
+function shout(t) { const e = $('shout'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
+function chips() { $('chips').innerHTML = coins.map(c => P.isBack(c) ? `<i class="b">${c.val}</i>` : '<i>앞</i>').join(''); }
+function hud() {
+  const mine = who === 0, R = P.RIVALS[save.rival], s = save.rule === 'take' ? ` ${took[0]} : ${took[1]}` : '';
+  $('turn').textContent = (mine ? '내 차례' : R.name + ' 차례') + s; $('turn').className = mine ? '' : 'foe';
+  const on = mode === 'aim' || mode === 'charge'; $('hit').disabled = $('bend').disabled = !on; document.querySelector('.ctl').classList.toggle('off', !on);
+  $('hitt').textContent = !mine ? R.name + ' 생각 중' : mode === 'charge' ? '지금 놓기!' : save.slaps === 2 && left === 1 ? '한 번 더! 꾹 눌렀다 놓기' : '꾹 눌렀다 놓기'; chips();
+}
+function newMatch() {
+  token++; wake(); $('setup').hidden = $('over').hidden = true; $('hud').hidden = false; took = [0, 0]; turns = 0; who = first; first = 1 - first;
+  deal(P.layout(save.coin, save.n * 2, rand)); setBend(0); $('last').hidden = true; resize(); begin();
+}
+function setBend(v) { bend = v; $('bend').value = Math.round(v * 100); $('bendv').textContent = v > .04 ? `볼록 ${Math.round(v * 100)}` : v < -.04 ? `오목 ${Math.round(-v * 100)}` : '책 구부리기'; }
+function begin() { left = save.slaps; turns++; next(); }
+function next() {
+  setBend(0); power = 0;
+  if (who === 0) { mode = 'aim'; $('hint').textContent = save.played < 3 ? (turns < 3 ? '동전 바로 옆을 누르고, 힘은 반쯤에서 놓아 보세요' : '이미 넘어간 동전은 손으로 덮으면 안 뒤집혀요') : ''; hud(); return; }
+  mode = 'ai'; $('hint').textContent = turns < 3 ? `“${P.RIVALS[save.rival].say}”` : ''; hud();
+  later(500, () => { const s = P.think(coins, book, save.rule, save.rival, rand); aim.x = s.x; aim.z = s.z; setBend(s.bend); later(800, () => { power = s.power; strike(); }); });
+}
+function strike() { mode = 'swing'; swing = { t: 0 }; $('hint').textContent = ''; hud(); }
+function impact() {
+  before = coins.map(P.clone); P.slap(coins, book, { x: aim.x, z: aim.z, power, bend }, rand); bang(power); puff(aim.x, aim.z);
+  if (navigator.vibrate && who === 0 && !save.mute) navigator.vibrate(20 + power * 40);
+  shake = calm ? 0 : power * .9; wob = { x: aim.x, z: aim.z, a: Math.min(topY * .6, .3 + power * .7) }; bend = 0; mode = 'sim'; acc = 0; slow = calm ? 0 : .07;
+}
+function resolve() {
+  mode = 'wait'; const j = P.judge(before, coins, save.rule); setBend(0); chips();
+  if (j.sweep) { shout(turns === 1 && left === save.slaps ? '한 방에!' : '싹쓸이!'); later(1300, () => finish(who === 0 ? 1 : -1, save.coin * save.n)); return; }
+  if (j.foul) {
+    shout('낙!'); tone(180, .4, .2, 'triangle', 80);
+    later(1000, () => { const list = coins.map(c => { if (c.off) { const [x, z] = P.freeSpot(coins, c.r, rand); return P.makeCoin(c.val, x, z); } return save.rule === 'take' && P.isBack(c) ? P.makeCoin(c.val, c.p[0], c.p[2]) : c; }); deal(list); pass(); }); return;
+  }
+  if (j.won.length) {
+    took[who] += j.won.length; shout(j.won.length > 1 ? `${j.won.length}개 땄다!` : '땄다!'); [0, .08, .16].forEach((a, i) => tone(1200 + i * 400, .18, .1, 'triangle', 1200 + i * 400, a));
+    later(900, () => { deal(coins.filter((c, i) => !j.won.includes(i))); if (!coins.length) { const d = took[0] - save.n; finish(Math.sign(d), Math.abs(d) * save.coin); } else { hud(); more(); } }); return;
+  }
+  const f = coins.filter(P.isBack).length - before.filter(P.isBack).length; if (save.rule === 'sweep' && f > 0) shout(`${f}개 넘어갔다`);
+  later(f > 0 ? 800 : 350, more);
+}
+const more = () => { if (--left > 0) next(); else pass(); };
+const pass = () => { who = 1 - who; begin(); };
+function finish(r, amt) {
+  mode = 'over'; save.played++; save.wallet = Math.max(0, save.wallet + r * amt); store();
+  $('ot').textContent = r > 0 ? '이겼다!' : r < 0 ? '다 털렸다' : '비겼다'; $('om').textContent = `${r > 0 ? won(amt) + ' 땄어요. ' : r < 0 ? won(amt) + ' 잃었어요. ' : ''}주머니에 ${won(save.wallet)}`;
+  if (r > 0) [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, .12, 'triangle', f, i * .1));
+  $('again').disabled = save.coin * save.n > save.wallet; $('over').hidden = false; $(save.coin * save.n > save.wallet ? 'back' : 'again').focus();
+}
+function toSetup() { token++; mode = 'setup'; $('over').hidden = $('hud').hidden = true; $('setup').hidden = false; wob = null; swing = null; setBend(0); deal(P.layout(save.coin, save.n * 2, P.rng(3))); menu(); resize(); }
+
+/* ---------- 고르기 화면 ---------- */
+const OPT = { rival: P.RIVALS.map((r, i) => [i, r.name]), rule: [['sweep', '싹쓸이'], ['take', '따먹기']], slaps: [[1, '한 방'], [2, '두 방']], coin: [10, 50, 100, 500].map(v => [v, v + '원']), n: [1, 2, 3].map(v => [v, v + '개']) };
+function menu() {
+  if (save.wallet < 60) { save.wallet += 500; store(); $('wallet').textContent = won(save.wallet) + ' (심부름값 +500)'; } else $('wallet').textContent = won(save.wallet);
+  while (save.coin * save.n > save.wallet) { if (save.n > 1) save.n--; else save.coin = { 500: 100, 100: 50, 50: 10 }[save.coin]; }
+  for (const k in OPT) for (const i of document.querySelectorAll(`[name=${k}]`)) { i.checked = i.value === String(save[k]); if (k === 'coin') i.disabled = +i.value > save.wallet; if (k === 'n') i.disabled = i.value * save.coin > save.wallet; }
+  for (const i of document.querySelectorAll('[name=book]')) i.checked = i.value === save.book;
+  $('booktip').textContent = P.BOOKS.find(b => b.id === save.book).tip; $('ruletip').textContent = save.rule === 'sweep' ? '동전을 모두 숫자 면으로 만든 사람이 판돈을 다 가져가요' : '내가 넘긴 동전은 바로 내 것, 많이 딴 쪽이 이겨요';
+}
+$('title').textContent = NAME;
+document.querySelector('.books').innerHTML = P.BOOKS.map(b => `<label><input type="radio" name="book" value="${b.id}" aria-label="${b.name}"><span></span></label>`).join('');
+for (const k in OPT) document.querySelector(`#f-${k} .seg`).innerHTML = OPT[k].map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"><span>${t}</span></label>`).join('');
+function paint() { P.BOOKS.forEach((b, i) => { covers[b.id] = cover(b); document.querySelectorAll('.books span')[i].replaceChildren(covers[b.id]); }); for (const k in coinMat) delete coinMat[k]; setBook(save.book); }
+$('setup').addEventListener('change', e => { const k = e.target.name, v = e.target.value; save[k] = k === 'book' || k === 'rule' ? v : +v; if (k === 'book') setBook(v); store(); menu(); deal(P.layout(save.coin, save.n * 2, P.rng(3))); resize(); });
+$('start').onclick = $('again').onclick = newMatch; $('back').onclick = toSetup;
+let quitArm = 0; $('quit').onclick = () => { if (mode === 'over') return; if (performance.now() - quitArm < 2500) { quitArm = 0; $('quit').textContent = '기권'; token++; swing = null; finish(-1, Math.max(0, save.n - (save.rule === 'take' ? took[0] : 0)) * save.coin); } else { quitArm = performance.now(); $('quit').textContent = '정말 기권?'; setTimeout(() => $('quit').textContent = '기권', 2500); } };
+const muteUi = () => { $('mute').textContent = save.mute ? '소리 켜기' : '소리 끄기'; $('mute').setAttribute('aria-pressed', save.mute); }; $('mute').onclick = () => { save.mute = !save.mute; store(); muteUi(); }; muteUi();
+
+/* ---------- 조작 ---------- */
+const ray = new T3.Raycaster(), pt = new T3.Vector2(), plane = new T3.Plane(new T3.Vector3(0, 1, 0), 0), hitp = new T3.Vector3(); let drag = false;
+function setAim(x, z) { aim.x = P.clamp(x, book.w / 2 - 1); aim.z = P.clamp(z, book.d / 2 - 1); }
+function point(e) { pt.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(pt, cam); plane.constant = -topY; if (ray.ray.intersectPlane(plane, hitp)) setAim(hitp.x, hitp.z); }
+$('view').addEventListener('pointerdown', e => { if (mode !== 'aim') return; drag = true; $('view').setPointerCapture(e.pointerId); point(e); });
+$('view').addEventListener('pointermove', e => { if (drag && mode === 'aim') point(e); });
+for (const n of ['pointerup', 'pointercancel']) $('view').addEventListener(n, () => drag = false);
+$('bend').addEventListener('input', () => { if (mode === 'aim') setBend($('bend').value / 100); });
+const gauge = () => { const t = ((performance.now() - charge0) / 1100) % 2; return t < 1 ? t : 2 - t; };
+function down() { if (mode !== 'aim') return; wake(); mode = 'charge'; charge0 = performance.now(); hud(); }
+function up() { if (mode !== 'charge') return; power = Math.max(.08, gauge()); $('last').hidden = false; $('last').style.left = power * 100 + '%'; strike(); }
+const cancel = () => { if (mode === 'charge') { mode = 'aim'; hud(); } };
+$('hit').addEventListener('pointerdown', e => { e.preventDefault(); $('hit').setPointerCapture(e.pointerId); down(); }); $('hit').addEventListener('pointerup', up); $('hit').addEventListener('pointercancel', cancel); $('hit').addEventListener('contextmenu', e => e.preventDefault()); addEventListener('blur', cancel);
+addEventListener('keydown', e => {
+  if (mode !== 'aim' && mode !== 'charge') return; const tag = e.target.id;
+  if (e.code === 'Space' && !['mute', 'quit'].includes(tag)) { e.preventDefault(); if (!e.repeat) down(); }
+  if (mode !== 'aim' || tag === 'bend') return;
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d) { e.preventDefault(); setAim(aim.x + d[0] * .5, aim.z + d[1] * .5); }
+  if (e.code === 'KeyQ') setBend(Math.max(-1, bend - .1)); if (e.code === 'KeyE') setBend(Math.min(1, bend + .1));
+});
+addEventListener('keyup', e => { if (e.code === 'Space' && mode === 'charge') { e.preventDefault(); up(); } });
+
+/* ---------- 화면 맞춤 ---------- */
+const camAt = new T3.Vector3();
+function resize() {
+  const W = innerWidth, H = innerHeight; ren.setSize(W, H, false);
+  const r = id => { const b = $(id).getBoundingClientRect(); return b; };
+  let x0 = 0, y0 = 0, x1 = W, y1 = H; // 책이 보여야 하는 빈자리
+  if (!$('setup').hidden) { const b = r('setup'); if (b.width < W * .9) x0 = b.right; else y1 = b.top; }
+  else { y0 = document.querySelector('.top').getBoundingClientRect().bottom; y1 = document.querySelector('.ctl').getBoundingClientRect().top; }
+  const w = Math.max(80, x1 - x0), h = Math.max(80, y1 - y0); cam.aspect = W / H;
+  const t = Math.tan(cam.fov * Math.PI / 360), need = Math.max((book.d * .88 + 5) / 2 / (t * h / H), (book.w + 4) / 2 / (t * cam.aspect * w / W) + 5);
+  camAt.set(0, .86, .51).normalize().multiplyScalar(need); cam.position.copy(camAt); cam.lookAt(0, 0, 0);
+  cam.setViewOffset(W, H, W / 2 - (x0 + x1) / 2, H / 2 - (y0 + y1) / 2, W, H); cam.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+/* ---------- 매 화면 ---------- */
+let lastT = performance.now(); const up3 = new T3.Vector3(0, 1, 0), nv = new T3.Vector3(), tilt = new T3.Quaternion();
+function frame(now) {
+  requestAnimationFrame(frame); const dt = Math.min(.04, (now - lastT) / 1000); lastT = now;
+  bendNow += (bend - bendNow) * (1 - Math.exp(-dt * (mode === 'sim' ? 45 : 14)));
+  if (wob) { wob.a *= Math.exp(-dt * 9); if (wob.a < .01) wob = null; }
+  shapeBook(); drape();
+  mark.visible = mode === 'aim' || mode === 'charge' || mode === 'ai';
+  if (mode === 'sim') {
+    if (slow > 0) slow -= dt; else { acc += dt; while (acc > 1 / 480) { P.step(coins, book, 1 / 480, clink); acc -= 1 / 480; } }
+    if (slow <= 0 && !P.busy(coins)) resolve();
+  }
+  // 동전
+  coins.forEach((c, i) => {
+    const m = meshes[i]; m.quaternion.set(...c.q); let y = topY + c.p[1];
+    if (!c.off && c.rest) { y += bendH(c.p[0], c.p[2]); const s = (bendH(c.p[0] + .4, c.p[2]) - bendH(c.p[0] - .4, c.p[2])) / .8; nv.set(-s, 1, 0).normalize(); m.quaternion.premultiply(tilt.setFromUnitVectors(up3, nv)); }
+    m.position.set(c.p[0], y, c.p[2]);
+  });
+  // 손
+  const g = mode === 'charge' ? gauge() : 0; $('fill').style.transform = `scaleX(${mode === 'charge' ? g : mode === 'swing' && who === 0 ? power : 0})`;
+  hands.forEach((h, k) => {
+    const s = k ? -1 : 1, act = who === k && mode !== 'setup' && mode !== 'over'; let x = aim.x + s * 5, y = topY + 6, z = Math.max(aim.z * s + 13, 13) * s, rx = -.35, sp = 10;
+    if (!act) { x = s * 9; y = 9; z = s * 34; sp = 5; }
+    else if (mode === 'charge') { y += 2 + g * 5; rx = .1 + g * .5; }
+    else if (mode === 'swing') { const t = swing.t; if (t < .12) { x = aim.x; z = aim.z + s * 2; y = topY + 13; rx = .5; sp = 22; } else { x = aim.x; z = aim.z; y = topY + .05; rx = 0; sp = 48; } }
+    else if (mode === 'sim') { x = aim.x; z = aim.z; y = topY + .05; rx = 0; sp = 40; }
+    else if (mode === 'wait') { y += 4; z += s * 12; sp = 6; }
+    const e = 1 - Math.exp(-dt * sp); h.position.x += (x - h.position.x) * e; h.position.y += (y - h.position.y) * e; h.position.z += (z - h.position.z) * e; h.rotation.order = 'YXZ'; h.rotation.x += (rx - h.rotation.x) * e;
+  });
+  if (mode === 'swing') { swing.t += dt; if (swing.t > .2) { const h = hands[who]; h.position.set(aim.x, topY + .05, aim.z); h.rotation.x = 0; swing = null; impact(); } }
+  for (let i = dust.length; i--;) { const d = dust[i], u = d.userData; u.t += dt; for (let k = 0; k < 3; k++) u.v[k] *= Math.exp(-dt * 4); d.position.x += u.v[0] * dt; d.position.y += u.v[1] * dt; d.position.z += u.v[2] * dt; d.material.opacity = Math.max(0, .8 - u.t * 1.6); if (u.t > .5) { scene.remove(d); d.material.dispose(); dust.splice(i, 1); } }
+  shake *= Math.exp(-dt * 11); cam.position.set(camAt.x + Math.sin(now * .09) * shake, camAt.y + Math.cos(now * .11) * shake, camAt.z);
+  ren.render(scene, cam);
+}
+paint(); toSetup(); requestAnimationFrame(frame);
+if (document.fonts) document.fonts.load('40px "Do Hyeon"', '파노미노국어').then(f => { if (f.length) { paint(); deal(mode === 'setup' ? P.layout(save.coin, save.n * 2, P.rng(3)) : coins); resize(); } }).catch(() => {});
+window.panohmino = { state: () => ({ mode, who, left, took: [...took], turns, wallet: save.wallet, back: coins.filter(P.isBack).length, coins: coins.map(c => [c.p[0], c.p[2], P.isBack(c)]) }), screen: (x, z) => { const v = new T3.Vector3(x, topY, z).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } }; // 자동 시험용(읽기만)
+}
