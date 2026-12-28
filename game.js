@@ -328,7 +328,7 @@ let lastClink = 0;
 function clink(c, v) { const t = performance.now(); if (t - lastClink < 28) return; lastClink = t; const f = 5200 - c.r * 1500 + Math.random() * 300, a = Math.min(.09, v / 900); tone(f, .16, a); tone(f * 1.53, .1, a * .6); }
 
 /* ---------- 경기 ---------- */
-let mode = 'setup', coins = [], meshes = [], who = 0, teach = null, taught = false, took = [0, 0, 0, 0], turns = 0, first = 0, before = null, token = 0, M = [0, 1], out = new Set(); // M: 이번 판에 낀 사람(차례 순서), out: 기권한 사람
+let mode = 'setup', coins = [], meshes = [], who = 0, took = [0, 0, 0, 0], turns = 0, first = 0, before = null, token = 0, M = [0, 1], out = new Set(); // M: 이번 판에 낀 사람(차례 순서), out: 기권한 사람
 const aim = { x: 4.6, z: 1.5 }; let hand = save.hand, bend = 0, power = 0, charge0 = 0, swing = null, acc = 0, slow = 0, shake = 0;
 let paused = false, timers = [], aimed = false, band = null, bandJob = 0; const quiet = () => calm || save.calm;
 const later = (ms, fn) => timers.push({ t: ms / 1000, token, fn }); // 멈추면 같이 멈추는 타이머
@@ -358,26 +358,18 @@ function hud() {
 }
 function newMatch(s) { // s: 방 대결에서 약속한 값(cfg, seed, first, ppl). first·ppl은 방 자리 번호
   M = s ? s.ppl.map(lw).sort((a, b) => a - b) : solo() ? [0, 1] : ready(); out = new Set();
-  G = s ? s.cfg : M.length > 2 && save.n > 2 ? Object.assign(Object.create(save), { n: 2 }) : save; token++; wake(); $('setup').hidden = $('over').hidden = true; $('hud').hidden = false; $('hud').classList.remove('end'); talk(''); for (const m of seats) m.userData.mood = 0; mode = 'wait'; took = [0, 0, 0, 0]; turns = 0; taught = false; $('hide').hidden = true; teach = null; swing = null; paint(); hands[1].rotation.y = duo() ? 0 : Math.PI;
+  G = s ? s.cfg : M.length > 2 && save.n > 2 ? Object.assign(Object.create(save), { n: 2 }) : save; token++; wake(); $('setup').hidden = $('over').hidden = true; $('hud').hidden = false; $('hud').classList.remove('end'); talk(''); for (const m of seats) m.userData.mood = 0; mode = 'wait'; took = [0, 0, 0, 0]; turns = 0; swing = null; paint(); hands[1].rotation.y = duo() ? 0 : Math.PI;
   if (s) who = lw(s.first); else if (solo()) { who = first; first = 1 - first; } else { who = M[first % M.length]; first++; } // 첫 차례는 판마다 다음 사람
   deal(P.layout(G.coin, G.n * M.length, s ? P.rng(s.seed) : rand)); setBend(0); $('last').hidden = true; seating(); resize(); begin();
 }
 function setBend(v) { bend = v; $('bend').value = Math.round(v * 100); $('bendv').textContent = v > .04 ? `볼록 ${Math.round(v * 100)}` : v < -.04 ? `오목 ${Math.round(-v * 100)}` : '책 구부리기'; }
 function begin() {
   turns++; setBend(0); power = 0; sleeve(); if (human(who)) hand = save.hand;
-  if (human(who)) { mode = 'aim'; if (solo() && !taught && turns > 1 && rand() < .16) later(900 + rand() * 1500, teacher); aimed = turns > 2 && !duo(); band = null; $('hint').textContent = ''; hud(); coach(); showBand(); return; }
+  if (human(who)) { mode = 'aim'; aimed = turns > 2 && !duo(); band = null; $('hint').textContent = ''; hud(); coach(); showBand(); return; }
   if (isNet()) { mode = 'ai'; $('hint').textContent = N.here[gl(who)] ? '' : WAIT; hud(); if (N.queue && N.queue.k === turns && N.queue.from === gl(who)) playShot(N.queue); return; }
   mode = 'ai'; $('hint').textContent = ''; hud(); talk(turns < 3 ? P.RIVALS[save.rival].say : '');
   later(500, () => { const s = P.think(coins, book, G.rule, save.rival, rand); hand = s.hand; aim.x = s.x; aim.z = s.z; setBend(s.bend); later(800, () => { power = s.power; strike(); }); });
 }
-// 선생님: 한 판에 한 번까지. 제때 숨기지 못하면 건 돈을 압수
-const TEACH = 3.5;
-function teacher() {
-  if (mode !== 'aim' && mode !== 'charge') return;
-  mode = 'teacher'; taught = true; teach = TEACH; drag = false; $('hint').textContent = '드르륵… 복도에서 발소리가 들려요'; hud(); $('hide').hidden = false; $('hide').focus(); [0, .35, .7, 1.05, 1.4].forEach(t => tone(130, .12, .35, 'square', 60, t));
-}
-$('hide').onclick = () => { if (mode !== 'teacher') return; teach = null; mode = 'hidden'; $('hide').hidden = true; $('hint').textContent = '열심히 공부하는 척…'; bang(.2); later(1500, () => { shout('휴, 갔다'); mode = 'aim'; $('hint').textContent = ''; hud(); }); };
-function caught() { teach = null; mode = 'wait'; $('hide').hidden = true; $('hint').textContent = ''; shout('압수!'); tone(220, .6, .25, 'sawtooth', 70); later(1200, () => finish([-left(0), 0, 0, 0], '선생님께 들켰다', true)); }
 const left = w => Math.max(0, G.n - took[w]) * G.coin; // 아직 판에 남은 몫
 function sweepD(x) { const d = [0, 0, 0, 0]; for (const w of M) d[w] = w === x ? G.coin * G.n * (M.length - 1) : -G.coin * G.n; return d; } // 싹쓸이: 다 넘긴 사람이 판돈 전부
 function takeD() { const d = [0, 0, 0, 0]; for (const w of M) d[w] = (took[w] - G.n) * G.coin; return d; } // 따먹기: 넘긴 만큼 가져가고 못 넘긴 만큼 잃는다
@@ -416,15 +408,15 @@ const rota = () => [...new Set([...M.filter(w => !out.has(w)), ...(duo() ? hwq.m
 const pass = () => { const R = rota(); who = R.find(w => w > who) ?? R[0]; if (!M.includes(who) || out.has(who)) return hwTurn(who); begin(); };
 function drop(w, why) { // 기권한 사람은 나가고 건 돈은 판에 남는다. 한 사람만 남으면 그 사람이 다 가져간다
   out.add(w); const live = M.filter(k => !out.has(k));
-  if (live.length < 2) { token++; swing = null; teach = null; $('hide').hidden = true; const x = live[0]; if (G.rule === 'take') took[x] += coins.length; return finish(G.rule === 'take' ? takeD() : sweepD(x), why); }
-  shout(nm(w) + ' 기권'); if (who === w && ['aim', 'charge', 'ai', 'teacher', 'hidden'].includes(mode)) { token++; swing = null; pass(); } else hud();
+  if (live.length < 2) { token++; swing = null; const x = live[0]; if (G.rule === 'take') took[x] += coins.length; return finish(G.rule === 'take' ? takeD() : sweepD(x), why); }
+  shout(nm(w) + ' 기권'); if (who === w && ['aim', 'charge', 'ai'].includes(mode)) { token++; swing = null; pass(); } else hud();
 }
 function count(id, a, b) { // 돈이 오르내리는 게 보이게
   const e = $(id), t0 = performance.now(); if (quiet() || a === b) { e.textContent = won(b); return; }
   const go = t => { if (mode !== 'over') return; const k = Math.min(1, (t - t0) / 900); e.textContent = won(Math.round((a + (b - a) * (1 - (1 - k) ** 3)) / 100) * 100); if (k < 1) requestAnimationFrame(go); }; go(t0);
 }
-function finish(d, why, seized) { // d: 사람마다 오르내리는 돈(각자 폰에서 기권한 친구는 제 돈을 이미 정리했다). seized: 선생님이 가져가서 상대가 못 땀
-  const was = M.map(w => purse(w)); M.forEach(w => { if (d[w] && !(isNet() && w && out.has(w))) purse(w, d[w]); }); mode = 'over'; N.offer = null; clearTimeout(N.offerT); $('hide').hidden = true; chips();
+function finish(d, why) { // d: 사람마다 오르내리는 돈(각자 폰에서 기권한 친구는 제 돈을 이미 정리했다)
+  const was = M.map(w => purse(w)); M.forEach(w => { if (d[w] && !(isNet() && w && out.has(w))) purse(w, d[w]); }); mode = 'over'; N.offer = null; clearTimeout(N.offerT); chips();
   const r = Math.sign(d[0]), amt = Math.abs(d[0]), mine = M.includes(0);
   if (solo()) { save.played++; if (r > 0) save.wins[save.book] = (save.wins[save.book] || 0) + 1; } store(); tell({ t: 'money', money: save.fw });
   $('loot').innerHTML = r > 0 ? `<i style="background-image:url(${coinPic(G.coin, false)})"></i>`.repeat(Math.round(amt / G.coin)) : ''; // 딴 동전
@@ -434,11 +426,11 @@ function finish(d, why, seized) { // d: 사람마다 오르내리는 돈(각자 
   const t = []; if (bust.length) t.push(`${solo() ? foeShort() : bust.map(w => nm(w)).join(', ')} 주머니가 텅 비었어요`); if (solo() && r > 0 && save.wins[save.book] === 3) t.push('표지에 낙서가 생겼어요'); if (!M.some(w => d[w])) t.push(isNet() && why ? '건 돈은 그대로 돌려받았어요' : '건 돈은 각자 가져가요');
   const nb = solo() && P.BOOKS.filter(b => !save.own.includes(b.id)).sort((a, b) => a.price - b.price)[0]; if (nb) t.push(save.wallet >= nb.price ? `${nb.name} 책을 살 수 있어요` : `${nb.name} 책까지 ${won(nb.price - save.wallet)}`);
   $('om').textContent = t.join('. '); if (r > 0) [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, .12, 'triangle', f, i * .1));
-  for (const m of seats) if (m.visible && m.userData.w) m.userData.mood = seized ? 0 : Math.sign(d[m.userData.w] || 0); talk(!solo() ? '' : seized ? '…쉿, 모른 척해.' : r ? TALK[save.rival][r > 0 ? 1 : 0] : ''); $('hint').textContent = ''; againText(); $('over').hidden = false; $('hud').classList.add('end'); resize(); $($('again').disabled ? 'back' : 'again').focus(); setTimeout(inbox);
+  for (const m of seats) if (m.visible && m.userData.w) m.userData.mood = Math.sign(d[m.userData.w] || 0); talk(!solo() ? '' : r ? TALK[save.rival][r > 0 ? 1 : 0] : ''); $('hint').textContent = ''; againText(); $('over').hidden = false; $('hud').classList.add('end'); resize(); $($('again').disabled ? 'back' : 'again').focus(); setTimeout(inbox);
 }
 function againText() { const s = G.coin * G.n, none = poor(), low = solo() ? s > purse(0) || s > purse(1) : duo() ? ready().length < 2 : s > purse(0) || !!hwq[0], wait = isNet() && (N.offer || !peers().length); $('again').disabled = low || !!wait; $('again').hidden = low; $('back').className = low ? 'go' : ''; $('back').textContent = none ? HWGO() : low ? '판돈 다시 정하기' : '다시 고르기'; $('again').textContent = !wait ? '한 판 더' : N.offer ? '친구 대답 기다리는 중' : '친구가 없어요'; }
 const setupCoins = () => { const k = solo() ? 2 : Math.max(2, seatsOf().length); return P.layout(save.coin, capN(k) * k, P.rng(3)); }; // 고를 때 책 위에 미리 놓는 동전
-function toSetup() { token++; mode = 'setup'; for (const m of seats) m.userData.mood = 0; G = save; teach = null; $('hide').hidden = true; paint(); $('over').hidden = $('hud').hidden = true; $('setup').hidden = false; wob = null; swing = null; setBend(0); deal(setupCoins()); menu(); resize(); setTimeout(inbox); }
+function toSetup() { token++; mode = 'setup'; for (const m of seats) m.userData.mood = 0; G = save; paint(); $('over').hidden = $('hud').hidden = true; $('setup').hidden = false; wob = null; swing = null; setBend(0); deal(setupCoins()); menu(); resize(); setTimeout(inbox); }
 
 /* ---------- 고르기 화면 ---------- */
 const OPT = { with: [['solo', '혼자'], ['pal', '친구랑']], way: [['duo', '한 폰으로 같이'], ['net', '각자 폰으로']], many: [[2, '2명'], [3, '3명'], [4, '4명']], rival: P.RIVALS.map((r, i) => [i, r.name]) };
@@ -451,7 +443,7 @@ function menu() {
   const S = stakes(); if (!S.some(v => v[0] === save.coin && v[1] === save.n)) [save.coin, save.n] = S.filter(v => v[0] * v[1] <= save.coin * save.n).at(-1) || S[0]; store(); const s = won(save.coin * save.n);
   $('walletk').textContent = duo() ? '나 ' : '내 돈 '; $('wallet').textContent = won(purse(0)) + (duo() ? seatsOf().slice(1).map(w => `, ${nm(w)} ${won(purse(w))}`).join('') : '');
   for (const k in OPT) for (const i of document.querySelectorAll(`[name=${k}]`)) { i.checked = i.value === String(k === 'with' ? (solo() ? 'solo' : 'pal') : save[k]); if (k === 'rival') i.nextElementSibling.lastElementChild.textContent = won(save.rw[i.value]); }
-  $('f-rival').hidden = !solo(); $('f-way').hidden = solo(); $('f-many').hidden = !duo(); $('f-room').hidden = !isNet(); roomView(); seating(); $('setup').classList.toggle('pal', !solo());
+  hwAsk(); $('f-rival').hidden = !solo(); $('f-way').hidden = solo(); $('f-many').hidden = !duo(); $('f-room').hidden = !isNet(); roomView(); seating(); $('setup').classList.toggle('pal', !solo());
   const at = S.findIndex(v => v[0] === save.coin && v[1] === save.n); $('less').disabled = at < 1; $('more').disabled = at >= S.length - 1;
   $('stake').textContent = s; $('stack').innerHTML = `<i style="background-image:url(${coinPic(save.coin, false)})"></i>`.repeat(save.n);
   const b = P.BOOKS.find(k => k.id === look), has = save.own.includes(look), w = Math.round((save.wear[look] || 0) * 100);
@@ -460,7 +452,7 @@ function menu() {
   if (k >= 0) $('booktip').textContent = solo() ? '돈이 다 떨어졌어요. 숙제를 해 주면 벌 수 있어요' : `${k ? nm(k) + ' ' : ''}돈이 다 떨어졌어요. 친구에게 숙제를 받으면 벌 수 있어요`; else if (hw >= 0) $('booktip').textContent = `${isNet() ? '' : nm(hw) + ' '}숙제가 남았어요` + (duo() && !few ? '. 판 중에 제 차례마다 한 문제씩 풀어요' : '');
   $('fix').hidden = !solo() || !has || w < 10; $('fix').disabled = save.wallet < P.WEAR.fix; $('fix').textContent = `낡았다. 테이프 ${won(P.WEAR.fix)}`;
   $('rule').textContent = save.rule === 'sweep' ? '싹쓸이' : '따먹기'; $('open').textContent = save.open ? '책 펴고' : '책 덮고'; $('ruletip').textContent = tip || (save.rule === 'sweep' ? '다 뒤집은 사람이 전부 가져감' : '내가 뒤집은 건 내 것');
-  if (isNet() && hwq[0]) { $('start').textContent = '숙제 마저 하기'; $('start').disabled = false; } else if (k >= 0) { const w8 = isNet() && N.req >= 0; $('start').textContent = w8 ? '숙제 기다리는 중' : HWGO(); $('start').disabled = w8; } else if (few) { $('start').textContent = hw >= 0 ? `${nm(hw)} 숙제 마저 하기` : '판돈을 줄여 봐요'; $('start').disabled = hw < 0; } else if (!solo() && !has) { $('start').textContent = '혼자 할 때 살 수 있어요'; $('start').disabled = true; } else if (isNet()) { $('start').disabled = !N.on || !peers().length || !!N.offer; $('start').textContent = !N.on ? '방에 들어가면 시작해요' : !peers().length ? '친구를 기다리는 중' : N.offer ? '친구 대답 기다리는 중' : `${s} 걸자고 하기`; }
+  if (isNet() && hwq[0]) { $('start').textContent = '숙제 마저 하기'; $('start').disabled = false; } else if (k >= 0) { const w8 = isNet() && N.req >= 0; $('start').textContent = w8 ? '숙제 기다리는 중' : HWGO(); $('start').disabled = w8; } else if (few) { $('start').textContent = hw >= 0 ? `${nm(hw)} 숙제 마저 하기` : '판돈을 줄여 봐요'; $('start').disabled = hw < 0; } else if (!solo() && !has) { $('start').textContent = '혼자 할 때 살 수 있어요'; $('start').disabled = true; } else if (isNet()) { $('start').disabled = !N.on || !peers().length || !!N.offer || N.req >= 0; $('start').textContent = !N.on ? '방에 들어가면 시작해요' : !peers().length ? '친구를 기다리는 중' : N.req >= 0 ? '숙제 기다리는 중' : N.offer ? '친구 대답 기다리는 중' : `${s} 걸자고 하기`; }
   else { $('start').textContent = has ? `${s} 걸고 한 판` : save.wallet >= b.price ? `${b.name} 사기 ${won(b.price)}` : `${won(b.price - save.wallet)} 모자라요`; $('start').disabled = !has && save.wallet < b.price; }
 }
 $('title').textContent = NAME;
@@ -487,7 +479,7 @@ $('again').onclick = () => isNet() ? offer({ book: G.book, open: G.open, rule: G
 let quitArm = false;
 function openMenu() { if ($('menu').open || mode === 'over' || mode === 'setup') return; if (mode === 'charge') cancel(); paused = true; quitArm = false; $('quit').textContent = '기권하기'; $('o-sound').checked = !save.mute; $('o-shake').checked = !save.calm; $('o-guide').checked = save.guide; $('menu').showModal(); }
 $('pause').onclick = openMenu; $('resume').onclick = () => $('menu').close(); $('menu').addEventListener('close', () => { paused = false; showBand(); });
-$('quit').onclick = () => { if (!quitArm) { quitArm = true; $('quit').textContent = '정말 기권할까요? 건 돈을 잃어요'; return; } $('menu').close(); teach = null; $('hide').hidden = true;
+$('quit').onclick = () => { if (!quitArm) { quitArm = true; $('quit').textContent = '정말 기권할까요? 건 돈을 잃어요'; return; } $('menu').close();
   if (isNet()) { token++; swing = null; if (!M.some(w => w && N.here[gl(w)])) return stop('판을 접었다'); net.send({ t: 'quit' }); return finish([-left(0), 0, 0, 0], '기권했다'); } // 남은 사람들은 계속한다
   const w = duo() ? who : 0; drop(w, w ? `${ga(w)} 기권했다` : '기권했다'); };
 
@@ -498,14 +490,18 @@ $('quit').onclick = () => { if (!quitArm) { quitArm = true; $('quit').textConten
 const HW = { list: [], pay: 0, at: 0, got: 0, kind: '', shown: false, t0: 0, ms: 0, keys: 0, who: 0, from: 0, one: false, lock: false, act: null }, plain = t => t.normalize('NFC').trim().replace(/\s+/g, ' ');
 const THANKS = ['고마워! 선생님한테는 비밀이다?', '글씨는 내 글씨처럼 썼지?', '…고맙다.'];
 const payOf = (k, lv) => k === 'math' ? P.HOMEWORK.math[lv][1] : P.HOMEWORK.copy;
+const takers = () => seatsOf().filter(w => !hwq[w]); // 숙제를 받을 수 있는 사람(이미 받은 사람은 빼고)
+function hwAsk() { const b = $('hwask'), can = solo() || (duo() ? takers().length > 0 : N.on && !hwq[0] && N.req < 0 && peers().length > 0); b.hidden = isNet() && !N.on; b.disabled = !can; b.textContent = solo() ? `${foeShort()} 숙제 해 주기` : isNet() && N.req >= 0 ? '숙제 기다리는 중' : '숙제 받기'; } // 고르기 화면에 늘 있는 숙제 버튼
 const hwBtn = (k, lv, off) => `<button class="go" data-hw="${k}" data-lv="${lv}"${off ? ' disabled' : ''}>${k === 'copy' ? '국어 문장 따라 쓰기' : `${P.HOMEWORK.math[lv][0]} 수학${solo() ? ' 풀기' : ''}`}<small>${won(payOf(k, lv))}씩</small></button>`;
 function hwView(v, quit) { for (const k of ['hwpick', 'hwform', 'hwend']) $(k).hidden = k !== v; $('hwquit').hidden = v === 'hwend' || HW.lock; $('hwquit').textContent = quit || (HW.got ? '여기까지만 하기' : '그만하기'); }
 function hwOpen(title) { $('hwt').textContent = title; if (!$('hw').open) $('hw').showModal(); }
 function marks(ok) { $('marks').innerHTML = HW.list.map((_, i) => `<li${ok[i] === 1 ? ' class="ok"' : ok[i] === 0 ? ' class="no"' : ''}>${i + 1}</li>`).join(''); }
-function openHomework() { // 혼자면 상대 숙제 고르기, 친구랑이면 누구에게 숙제를 받을지 고르기
+function openHomework(w) { // 언제든 받을 수 있다. 혼자면 상대 숙제 고르기, 친구랑이면 누구에게 숙제를 받을지 고르기(한 폰이면 먼저 누가 받을지)
   wake(); Object.assign(HW, { at: 0, got: 0, on: false, one: false, lock: false, act: null, stage: '' }); $('marks').innerHTML = ''; $('hwgift').hidden = true;
   if (solo()) { const M2 = P.HOMEWORK.math; HW.stage = 'solo'; $('hwwhat').textContent = '다섯 문제예요. 맞힌 문제마다 돈을 줘요.'; $('hwlist').innerHTML = hwBtn('copy', 0) + hwBtn('math', save.rival); hwView('hwpick', '나중에 할래'); return hwOpen(`${foeShort()} 숙제`); }
-  const w = HW.who = Math.max(0, broke()), gs = seatsOf().filter(k => k !== w && purse(k) >= 5 * P.HOMEWORK.copy && !hwq[k] && (!isNet() || !N.hwing[gl(k)])); HW.stage = 'ask';
+  if (w === undefined) w = !duo() ? 0 : broke() >= 0 ? broke() : takers().length === 1 ? takers()[0] : -1;
+  if (w < 0) { HW.stage = 'who'; $('hwwhat').textContent = '누가 숙제를 받을까요? 숙제하는 동안은 판에서 나와요'; $('hwlist').innerHTML = takers().map(k => `<button class="go" data-me="${k}">${nm(k)}<small>${won(purse(k))}</small></button>`).join(''); hwView('hwpick', '나중에 할래'); return hwOpen('숙제 받기'); }
+  HW.who = w; const gs = seatsOf().filter(k => k !== w && purse(k) >= 5 * P.HOMEWORK.copy && !hwq[k] && (!isNet() || !N.hwing[gl(k)])); HW.stage = 'ask';
   $('hwwhat').textContent = !gs.length ? '숙제를 줄 만큼 돈이 있는 친구가 없어요' : `${duo() ? nm(w) + ': ' : ''}누구에게 숙제를 받을까요? 맞힌 만큼 그 친구 돈에서 받아요`;
   $('hwlist').innerHTML = gs.map(k => `<button class="go" data-to="${k}">${nm(k)}<small>${won(purse(k))}</small></button>`).join(''); hwView('hwpick', '나중에 할래'); hwOpen('숙제 받기');
 }
@@ -518,6 +514,7 @@ function givePick(k, w) { // k가 w에게 줄 숙제를 고른다. 한 폰이면
 const mkHw = (kind, lv, from) => ({ from, kind, lv, pay: payOf(kind, lv), list: P.homework(kind, Math.random, lv), at: 0, got: 0, ok: [], ms: 0, keys: 0, sent: false }); // from: 숙제를 준 사람(각자 폰이면 방 자리 번호)
 const tell = o => { if (isNet() && N.on) net.send(o); };
 $('hwlist').onclick = e => {
+  const me = e.target.closest('[data-me]'); if (me && HW.stage === 'who') return openHomework(+me.dataset.me);
   const t = e.target.closest('[data-to]'), b = e.target.closest('[data-hw]');
   if (t && HW.stage === 'ask') { const k = +t.dataset.to; if (duo()) return givePick(k, HW.who); net.send({ t: 'hwreq', to: gl(k) }); N.req = gl(k); $('hw').close(); return say(`${nm(k)}에게 숙제를 달라고 했어요`); }
   if (!b || b.disabled) return; const kind = b.dataset.hw, lv = +b.dataset.lv;
@@ -578,7 +575,7 @@ function next() {
   hwView('hwend'); HW.act = () => HW.got ? $('hw').close() : openHomework(); $('hwtake').disabled = false; $('hwsay').textContent = HW.got ? THANKS[save.rival] : '다 틀렸잖아! 다시 해 줘.'; $('hwsum').textContent = `${won(HW.got)} 벌었어요` + (HW.keys ? `. 1분에 ${Math.round(HW.keys / Math.max(1, HW.ms) * 60000)}타` : ''); $('hwtake').textContent = HW.got ? '돈 받기' : '다시 풀기'; $('hwtake').focus();
   if (HW.got) [523, 659, 784].forEach((f, i) => tone(f, .25, .1, 'triangle', f, i * .1));
 }
-$('hwtake').onclick = () => { if (HW.act) HW.act(); }; $('hwquit').onclick = () => { if (HW.stage === 'give' && isNet()) net.send({ t: 'hwno', to: gl(HW.who) }); HW.lock = false; $('hw').close(); };
+$('hwtake').onclick = () => { if (HW.act) HW.act(); }; $('hwask').onclick = () => { if (mode === 'setup' && !$('hwask').disabled) openHomework(); }; $('hwquit').onclick = () => { if (HW.stage === 'give' && isNet()) net.send({ t: 'hwno', to: gl(HW.who) }); HW.lock = false; $('hw').close(); };
 $('hw').addEventListener('cancel', e => { if (HW.lock) return e.preventDefault(); if (HW.stage === 'give' && isNet()) net.send({ t: 'hwno', to: gl(HW.who) }); }); // 숙제 중에는 Esc로 못 닫는다
 $('hw').addEventListener('close', () => { const one = HW.one && HW.stage === 'do'; HW.on = HW.one = false; HW.act = null; HW.stage = ''; if (one && playing()) return later(400, pass); setTimeout(inbox); if (mode === 'over') return againText(); if (mode !== 'setup') return; menu(); resize(); $('start').focus(); });
 
@@ -638,7 +635,7 @@ function onNet(m) {
   else if (m.t === 'gift' && g === N.req) { N.req = -1; purse(0, 500); store(); tell({ t: 'money', money: save.fw }); say('친구가 봐줬어요. 500원을 받았어요'); }
   else if (m.t === 'hwdone' && N.giving[g] && okOk(m.ok)) { N.inbox.push({ t: 'hwdone', from: g, ok: m.ok }); inbox(); }
   else if (m.t === 'hwpay' && hwq[0] && hwq[0].from === g && hwq[0].sent && Number.isInteger(m.amt) && num(m.amt, 0, hwq[0].pay * P.HOMEWORK.n)) paid(m.amt);
-  else if (m.t === 'offer' && (playing() || hwq[0] || $('hw').open)) net.send({ t: 'no', to: g });
+  else if (m.t === 'offer' && (playing() || hwq[0] || N.req >= 0 || $('hw').open)) net.send({ t: 'no', to: g });
   else if (m.t === 'offer') {
     if (N.offer) { if (N.seat < g) return; clearTimeout(N.offerT); N.offer = null; } const c = m.cfg; if (!okCfg(c) || c.coin * c.n > save.fw) return net.send({ t: 'no', to: g }); // 두 사람이 함께 걸면 앞자리 것만
     N.ask = { from: g, cfg: c, called: false }; const s = won(c.coin * c.n), name = P.BOOKS.find(b => b.id === c.book).name; $('askt').textContent = `${nm(lw(g))}: ${s} 걸래?`; $('askp').textContent = `${name} 책 ${c.open ? '펼쳐서' : '덮어서'}, ${c.rule === 'take' ? '따먹기' : '싹쓸이'}. 내 돈은 ${won(save.fw)}`; $('call').textContent = `콜! ${s}`; $('call').disabled = false; if (!$('ask').open) $('ask').showModal(); tone(880, .15, .1, 'triangle');
@@ -707,7 +704,6 @@ let lastT = performance.now(); const up3 = new T3.Vector3(0, 1, 0), nv = new T3.
 function frame(now) {
   requestAnimationFrame(frame); const dt = paused ? 0 : Math.min(.06, (now - lastT) / 1000); pace(now - lastT); lastT = now;
   timers = timers.filter(t => t.token === token); for (const t of [...timers]) { t.t -= dt; if (t.t <= 0 && !paused) { timers.splice(timers.indexOf(t), 1); if (t.token === token) t.fn(); } }
-  if (teach !== null) { teach -= dt; $('hidet').style.transform = `scaleX(${Math.max(0, teach / TEACH)})`; if (teach <= 0) caught(); }
   bendNow += (bend - bendNow) * (1 - Math.exp(-dt * (mode === 'sim' ? 45 : 14)));
   if (wob) { wob.a *= Math.exp(-dt * 9); if (wob.a < .01) wob = null; }
   const bk = [bendNow.toFixed(3), wob ? wob.a.toFixed(3) : 0, bookMesh.id].join(); if (bk !== bookKey) { bookKey = bk; shapeBook(); } drape(); sendAim(now);
