@@ -4,7 +4,7 @@ import numpy as np, io
 from PIL import Image, ImageDraw, ImageFont
 from fontTools.ttLib import TTFont
 N = 1024; C = N / 2; INNER = .905  # INNER: 테 안쪽 비율. game.js의 coinMesh와 같아야 한다
-_f = TTFont('fonts/dohyeon.woff2'); _f.flavor = None; _b = io.BytesIO(); _f.save(_b)
+_f = TTFont('scripts/coin-src/dohyeon.woff2'); _f.flavor = None; _b = io.BytesIO(); _f.save(_b)
 font = lambda s: ImageFont.truetype(io.BytesIO(_b.getvalue()), s)
 yy, xx = np.mgrid[0:N, 0:N]; R = np.hypot(xx - C + .5, yy - C + .5) / C
 def blur(a, s):
