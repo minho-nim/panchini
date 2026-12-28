@@ -1,4 +1,5 @@
 .env*
 .wrangler/
 artifacts/
+site/
 node_modules/

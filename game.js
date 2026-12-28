@@ -5,7 +5,7 @@ const P = window.Pan, $ = id => document.getElementById(id), rand = P.rng(Date.n
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const won = n => n.toLocaleString('ko-KR') + '원';
 
-const SERVER = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'ws://localhost:8787' : ''; // 방 서버 주소. 비어 있으면 '준비 중'(README의 '방 서버 올리기')
+const SERVER = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'ws://localhost:8787' : /\.workers\.dev$/.test(location.hostname) ? 'wss://' + location.host : ''; // 방 서버는 게임과 같은 주소에 있다. github.io에는 서버가 없어 '준비 중'. shortcut: 내 도메인은 아직 모름, 도메인을 붙이면 여기에 더한다
 const N = { on: false, busy: false, peer: false, host: false, code: '', money: 0, tip: '', mid: 0, offer: null, ask: null, last: null, queue: null, play: null, wait: 0 }, net = window.PanNet(SERVER, m => onNet(m)); // 방 상태
 
 /* ---------- 저장 ---------- */

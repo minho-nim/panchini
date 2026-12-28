@@ -5,9 +5,10 @@ const MAX = 6000, RATE = 40, EMPTY = 120000; // 쪽지 글자 수, 1초에 받�
 export default {
   async fetch(req, env) {
     const u = new URL(req.url), code = /^\/room\/(\d{5})$/.exec(u.pathname)?.[1];
-    if (!code) return new Response('panchini room', { status: u.pathname === '/' ? 200 : 404 });
+    if (!code) return new Response('없는 주소예요', { status: 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
-    if (!env.ORIGINS.split(',').includes(req.headers.get('Origin'))) return new Response('forbidden', { status: 403 });
+    const from = req.headers.get('Origin') || ''; // 이 게임 화면에서 온 것만. ORIGINS는 시험할 때만 쓴다
+    if (from !== u.origin && !(env.ORIGINS || '').split(',').filter(Boolean).includes(from)) return new Response('forbidden', { status: 403 });
     if (!/^[\w-]{8,64}$/.test(u.searchParams.get('id') || '')) return new Response('bad id', { status: 400 });
     return env.ROOM.getByName(code).fetch(req);
   }

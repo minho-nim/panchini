@@ -26,6 +26,7 @@
 회전수 ≈ 튀는 속도² × 2 × spin ÷ (g × 2π). 반 바퀴 근처에서 떨어지면 넘어가고, 한 바퀴가 되면 도로 그림 면이다. 그래서 세게만 친다고 이기지 않는다.
 
 ## 결정 기록
+- 2026-12-28 · 게임 화면과 방 서버를 Cloudflare 한 주소(panchini)로 묶음 · 소유자 '판치니 자체를 클라우드플레어에 넣을거야' · 영향: wrangler.jsonc, server/room.js, game.js의 SERVER, README
 - 2026-12-28 · 손을 관절이 있는 한 덩어리로 다시 만들고, 책 위 손자국과 손 고르기 그림을 그 손에서 뽑음. 덮는 넓이(rx·rz)와 세기는 그대로 · 소유자 '손 모양도 더 고치고' · 영향: game.js handGeo·curl·shape
 - 2026-12-28 · 설정판을 없애고 상대가 책상 건너편에 앉는 화면으로 바꿈. 표지 7종·글꼴도 새로 · 소유자 '아직 AI 같아' · 영향: index.html, style.css, game.js(카메라·표지·seats), scripts/people.py, PRODUCT.md
 - 2026-12-28 · 공책 화면을 없애고 책상에 화이트로 쓴 화면으로 바꿈. 책은 넘겨서, 판돈은 +/-로 고름 · 소유자 'AI 같은 UI 개선' · 영향: index.html, style.css, PRODUCT.md, game.js의 menu
