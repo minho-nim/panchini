@@ -15,6 +15,7 @@ body{margin:0;word-break:keep-all;overflow:hidden;background:var(--wood);color:v
 button{font:24px/1 var(--pen);color:inherit;min-height:44px;border:0;background:none;padding:4px 8px;cursor:pointer;touch-action:manipulation;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:6px}
 button:focus-visible,summary:focus-visible,input:focus-visible+span,input[type=range]:focus-visible{outline:2px dashed var(--ink);outline-offset:2px}
 button:disabled{opacity:.45;cursor:default}
+.go:disabled:not(#hit){background:none;color:var(--soft);opacity:1;font-size:24px}
 .go{background:var(--scrib) center/100% 100% no-repeat;color:#fff;font:28px/1 var(--sign);min-height:60px;width:100%;text-decoration:none;transition:transform .08s}
 .go:active:not(:disabled){transform:translateY(2px) scale(.985)}
 /* 고르기: 스프링 공책 한 쪽, 왼쪽 여백에 제목 */
@@ -64,7 +65,7 @@ details[open] summary{border-bottom:1px solid var(--line)}details[open] summary:
 #pot{font:21px/1 var(--pen);white-space:nowrap}
 /* 동전이 많으면 겹쳐 쌓아 쪽지 크기를 지킨다 */
 #chips,#loot{display:flex}
-#chips i+i{margin-left:-6px}
+#chips{gap:4px}#chips.many{gap:0}#chips.many i+i{margin-left:-6px}
 #chips i,#loot i{width:36px;height:36px;flex:none;border-radius:50%;background-size:cover;box-shadow:0 1px 2px #0006}
 #pause{background:var(--paper);box-shadow:2px 3px 5px #3a1d0855;transform:rotate(1.5deg);text-decoration:none;padding:4px 14px}
 /* 안내는 책상에 붙인 종이테이프 */
@@ -75,7 +76,7 @@ details[open] summary{border-bottom:1px solid var(--line)}details[open] summary:
 /* 상대 차례에는 빨간 칠을 지우고 연필 글씨만 */
 .ctl.off #hit{background:none;color:var(--soft);opacity:1}#hit:disabled{opacity:1}
 .ctl label[for]{display:flex;justify-content:space-between;align-items:center;font:23px/1 var(--pen)}
-body:has(#over:not([hidden])) .ctl{visibility:hidden}
+body:has(#over:not([hidden])) .ctl,body:has(#hide:not([hidden])) .ctl>:not(#hint){visibility:hidden}
 .ctl small{font:14px/1 "Gowun Dodum",sans-serif;color:var(--soft);margin-left:6px}
 .ctl b{font:18px/1 var(--sign)}
 /* 연필 선 위를 미는 지우개 */
@@ -102,7 +103,8 @@ body:has(#over:not([hidden])) .ctl{visibility:hidden}
 @keyframes rise{0%{opacity:0;margin-top:14px}15%{opacity:1;margin-top:-10px}70%{opacity:1}100%{opacity:0;margin-top:-52px}}
 /* 결과와 멈춤: 공책 한 장 */
 #over,dialog{z-index:1;color:var(--ink);background:none;border:0;padding:48px 28px 24px;filter:drop-shadow(4px 10px 14px #2a1200aa)}
-#over{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-1deg);width:min(380px,calc(100% - 32px));display:grid;justify-items:start}
+/* 마지막 판이 보이게 아래(넓으면 오른쪽)에 놓는다 */
+#over{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%) rotate(-1deg);width:min(380px,calc(100% - 32px));display:grid;justify-items:start}
 h2{font:46px/1.05 var(--sign);margin:0}
 #loot{margin-top:12px}#loot:empty{display:none}#loot i{width:56px;height:56px}#loot i+i{margin-left:-12px}
 #over p{margin:12px 0 20px;font:25px/1.25 var(--pen)}
@@ -119,7 +121,7 @@ dialog #quit{display:block;margin:8px auto 0}
 #fail{position:fixed;inset:auto 16px 45%;background:var(--paper);padding:16px;text-align:center}
 @media(min-width:761px) and (min-height:760px){.books{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 20px}}
 /* 넓은 화면: 조작판을 오른쪽에 두어 책이 세로를 다 쓴다 */
-@media(min-width:1000px) and (min-height:521px){.ctl{position:absolute;right:32px;bottom:32px;margin:0;width:400px;padding-bottom:24px}}
+@media(min-width:1000px) and (min-height:521px){.ctl{position:absolute;right:32px;bottom:32px;margin:0;width:400px;padding-bottom:24px}#over{left:auto;right:36px;bottom:36px;transform:rotate(-1deg)}#hide{left:auto;right:32px;bottom:32px;width:400px}}
 @media(max-width:760px){
  #setup{width:auto;inset:auto 0 0;max-height:70%}
  #setup::before{background:linear-gradient(90deg,#0000 71px,var(--margin) 71px 73px,#0000 73px),var(--paper)}
@@ -129,7 +131,7 @@ dialog #quit{display:block;margin:8px auto 0}
  .books label{flex:0 0 74px;scroll-snap-align:center}
  .seg{gap:0}.seg span{padding:2px 6px;font-size:23px}#f-rival .seg{flex-wrap:wrap}
  #setup footer{padding:8px 16px calc(12px + env(safe-area-inset-bottom))}
- #note{gap:12px;padding:8px 12px}#chips i{width:32px;height:32px}#chips i+i{margin-left:-8px}.top{gap:8px;padding-inline:12px}
+ #note{gap:12px;padding:8px 12px}#chips i{width:32px;height:32px}#chips.many i+i{margin-left:-8px}.top{gap:8px;padding-inline:12px}
 }
 @media(max-height:520px) and (orientation:landscape){
  .ctl{position:absolute;right:0;top:0;bottom:0;margin:0;width:min(330px,44%);padding-top:76px}

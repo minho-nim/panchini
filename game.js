@@ -71,7 +71,7 @@ const COVER = {
 const cover = b => cv(512, Math.round(512 * b.d / b.w), (g, w, h) => {
   COVER[b.id](g, w, h);
   if (!b.plain) { const dark = b.id === 'math' || b.id === 'dict' || b.id === 'pe'; g.fillStyle = dark ? '#fff' : '#16264d'; g.textBaseline = 'top';
-  g.font = `${b.name.length > 3 ? 84 : 150}px ${F}`; g.fillText(b.name, 40, 62); g.font = `34px ${F}`; g.fillText('초등학교 5-2', 44, 28); }
+  g.font = `${b.name.length > 3 ? 84 : 150}px ${F}`; const o = b.id === 'dict' ? 26 : 0; g.fillText(b.name, 40 + o, 62 + o); g.font = `34px ${F}`; g.fillText('초등학교 5-2', 44 + o, 28 + o); }
   g.fillStyle = '#0003'; g.fillRect(0, 0, 14, h); g.fillStyle = '#fff3'; g.fillRect(14, 0, 4, h);
   // 이름 칸
   used(g, w, h, b.id);
@@ -97,39 +97,29 @@ const spread = b => cv(1024, Math.round(1024 * b.d / (b.w * 1.55)), (g, w, h) =>
   g.fillStyle = g.strokeStyle = '#2456a6'; g.font = `52px "Nanum Pen Script",${F}`; g.fillText('배고프다', w / 2 + 90, h * .5); g.fillText('종 언제 쳐', w / 2 + 170, h * .68); g.beginPath(); g.arc(w * .86, h * .56, 40, 0, 7); g.moveTo(w * .86 - 14, h * .55); g.arc(w * .86 - 15, h * .55, 4, 0, 7); g.moveTo(w * .86 + 18, h * .55); g.arc(w * .86 + 15, h * .55, 4, 0, 7); g.moveTo(w * .86 + 18, h * .575); g.arc(w * .86, h * .575, 18, 0, 3.14); g.stroke();
   const G = g.createLinearGradient(w / 2 - 70, 0, w / 2 + 70, 0); G.addColorStop(0, '#6b4a2000'); G.addColorStop(.5, '#6b4a2099'); G.addColorStop(1, '#6b4a2000'); g.fillStyle = G; g.fillRect(w / 2 - 70, 0, 140, h); used(g, w, h, b.id);
 });
-// 동전 도안: 앞면은 미노 얼굴과 MINO, 뒤집으면 숫자와 ONIM. 100원은 옛 미노(은발), 500원은 지금 미노(단발)
-const metal = v => v === 500 ? ['#ecdcb8', '#5b4022', '#b07f41'] : ['#d3d9e0', '#38414d', '#98a3b0']; // 바탕, 새김, 테두리
-function arcText(g, t, r, mid, gap) { // 테두리를 따라 도는 글자
-  g.textAlign = 'center'; g.textBaseline = 'middle'; [...t].forEach((ch, i) => { const a = mid + (i - (t.length - 1) / 2) * gap; g.save(); g.translate(256 + Math.sin(a) * r, 256 - Math.cos(a) * r); g.rotate(a); g.fillText(ch, 0, 0); g.restore(); });
+// 동전 도안: 100원은 미노, 500원은 미니엉. 미노피아 원본 픽셀 그림을 색 그대로 금속 안에 박는다. 뒤집으면 숫자와 거꾸로 쓴 이름
+const FACE = { 100: { name: '미노', src: 'img/mino.png', cx: 43, field: ['#f4f8fb', '#b9cbd8'], rim: '#8d9aa8', ink: '#27323f' }, 500: { name: '미니엉', src: 'img/minieong.png', cx: 41, field: ['#fff6d8', '#e9c987'], rim: '#b5803a', ink: '#54310f' } };
+const pics = Object.values(FACE).map(f => new Promise(ok => { const i = new Image(); i.onload = () => { f.img = i; ok(); }; i.onerror = ok; i.src = f.src; })); // 그림이 없어도 이름만으로 된다
+function arcText(g, t, r, mid, gap, inward) { // 테두리를 따라 도는 글자. inward면 아래쪽에서도 바로 읽힌다
+  g.textAlign = 'center'; g.textBaseline = 'middle'; [...t].forEach((ch, i) => { const a = mid + (i - (t.length - 1) / 2) * gap * (inward ? -1 : 1); g.save(); g.translate(256 + Math.sin(a) * r, 256 - Math.cos(a) * r); g.rotate(a + (inward ? Math.PI : 0)); g.fillText(ch, 0, 0); g.restore(); });
 }
-function relief(g, color, path) { // 왼쪽 위에서 빛이 드는 돋을새김
-  for (const [d, c] of [[5, '#0007'], [-4, '#fffc'], [0, color]]) { g.save(); g.translate(d, d); g.fillStyle = c; g.beginPath(); path(); g.fill(); g.restore(); }
-}
-const BUST = {
-  500(g, a, d) { // 단발
-    relief(g, a, () => { g.moveTo(120, 440); g.quadraticCurveTo(140, 366, 214, 360); g.lineTo(298, 360); g.quadraticCurveTo(372, 366, 392, 440); g.quadraticCurveTo(256, 520, 120, 440); });
-    relief(g, d, () => { g.moveTo(256, 108); g.bezierCurveTo(142, 104, 112, 196, 122, 268); g.bezierCurveTo(124, 318, 104, 340, 112, 366); g.quadraticCurveTo(168, 392, 214, 366); g.lineTo(300, 366); g.quadraticCurveTo(346, 392, 400, 366); g.bezierCurveTo(408, 340, 388, 318, 390, 268); g.bezierCurveTo(400, 196, 370, 104, 256, 108); });
-    relief(g, a, () => { g.moveTo(172, 250); g.quadraticCurveTo(170, 352, 256, 366); g.quadraticCurveTo(342, 352, 340, 250); g.quadraticCurveTo(326, 262, 312, 232); g.quadraticCurveTo(292, 268, 268, 226); g.quadraticCurveTo(240, 272, 222, 230); g.quadraticCurveTo(200, 266, 172, 250); });
-    g.strokeStyle = a; g.lineWidth = 5; for (const [x, y, p, q, X, Y] of [[248, 122, 196, 150, 188, 226], [262, 122, 300, 150, 306, 214], [150, 210, 136, 280, 146, 344], [364, 210, 378, 280, 366, 344]]) { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(p, q, X, Y); g.stroke(); }
-    eyes(g, d, 294, 40); g.strokeStyle = d; g.lineWidth = 6; g.beginPath(); g.moveTo(232, 372); g.lineTo(256, 404); g.lineTo(280, 372); g.stroke();
-  },
-  100(g, a, d) { // 삐죽 머리와 후드
-    relief(g, d, () => { g.moveTo(116, 440); g.quadraticCurveTo(132, 360, 214, 356); g.lineTo(298, 356); g.quadraticCurveTo(380, 360, 396, 440); g.quadraticCurveTo(256, 520, 116, 440); });
-    relief(g, a, () => { g.moveTo(168, 236); g.quadraticCurveTo(166, 350, 256, 368); g.quadraticCurveTo(346, 350, 344, 236); g.quadraticCurveTo(256, 150, 168, 236); });
-    relief(g, '#f7f9fb', () => { g.moveTo(150, 300); g.lineTo(128, 262); g.lineTo(138, 250); g.lineTo(116, 214); g.lineTo(136, 204); g.lineTo(130, 160); g.lineTo(166, 156); g.lineTo(178, 112); g.lineTo(216, 128); g.lineTo(256, 92); g.lineTo(284, 122); g.lineTo(328, 106); g.lineTo(340, 148); g.lineTo(382, 160); g.lineTo(374, 202); g.lineTo(396, 222); g.lineTo(374, 248); g.lineTo(382, 266); g.lineTo(360, 300); g.lineTo(346, 236); g.lineTo(316, 264); g.lineTo(306, 218); g.lineTo(262, 262); g.lineTo(250, 212); g.lineTo(204, 266); g.lineTo(200, 222); g.lineTo(166, 254); });
-    g.strokeStyle = d; g.lineWidth = 5; for (const [x, y, X, Y] of [[256, 112, 232, 186], [186, 134, 178, 200], [326, 126, 322, 196], [282, 136, 290, 200]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); }
-    eyes(g, d, 296, 32); g.strokeStyle = a; g.lineWidth = 7; g.beginPath(); g.moveTo(190, 366); g.quadraticCurveTo(256, 444, 322, 366); g.moveTo(236, 408); g.lineTo(232, 446); g.moveTo(276, 408); g.lineTo(280, 446); g.stroke();
-  }
-};
-function eyes(g, d, y, h) { for (const s of [-1, 1]) { g.fillStyle = d; g.beginPath(); g.ellipse(256 + s * 42, y, 15, h / 2, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(256 + s * 42 - 5, y - h * .2, 5, 0, 7); g.fill(); } g.strokeStyle = d; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.arc(256, y + 26, 13, .5, 2.6); g.stroke(); }
 function face(v, back) {
+  const c = FACE[v];
   return cv(512, 512, (g) => {
-    const [a, d, rim] = metal(v), G = g.createLinearGradient(80, 60, 430, 460); G.addColorStop(0, '#fff'); G.addColorStop(.45, a); G.addColorStop(1, rim);
-    g.fillStyle = rim; g.fillRect(0, 0, 512, 512); g.fillStyle = back ? '#ffd84d' : G; g.beginPath(); g.arc(256, 256, 226, 0, 7); g.fill();
-    g.strokeStyle = '#fff9'; g.lineWidth = 5; g.beginPath(); g.arc(256, 256, 247, 0, 7); g.stroke(); g.strokeStyle = back ? '#4a3600' : d; g.lineWidth = 5; g.beginPath(); g.arc(256, 256, 226, 0, 7); g.stroke();
-    const ink = back ? '#4a3600' : d; g.fillStyle = ink; for (let i = 0; i < 60; i++) { const t = i / 60 * 6.283; g.beginPath(); g.arc(256 + Math.cos(t) * 214, 256 + Math.sin(t) * 214, 3, 0, 7); g.fill(); }
-    if (back) { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `220px ${F}`; g.fillText(v, 256, 280); g.font = `62px ${F}`; g.fillText('원', 256, 408); g.font = `58px ${F}`; arcText(g, 'ONIM', 172, 0, .33); }
-    else { g.save(); g.beginPath(); g.arc(256, 256, 206, 0, 7); g.clip(); g.translate(256, 262); g.scale(.86, .86); g.translate(-256, -250); BUST[v](g, a, d); g.restore(); g.fillStyle = ink; g.font = `54px ${F}`; for (const [t, m] of [['MI', -1.2], ['NO', 1.2]]) arcText(g, t, 176, m, .33); }
+    const disc = (r, fill) => { g.fillStyle = fill; g.beginPath(); g.arc(256, 256, r, 0, 7); g.fill(); }, ring = (r, w, s) => { g.strokeStyle = s; g.lineWidth = w; g.beginPath(); g.arc(256, 256, r, 0, 7); g.stroke(); };
+    const shine = g.createLinearGradient(90, 40, 420, 470); shine.addColorStop(0, '#fff'); shine.addColorStop(.4, c.rim); shine.addColorStop(.62, '#fff8'); shine.addColorStop(1, c.rim);
+    g.fillStyle = c.rim; g.fillRect(0, 0, 512, 512); disc(256, shine); ring(250, 6, '#fff9'); // 두툼한 금속 테
+    const f = g.createRadialGradient(200, 170, 20, 256, 256, 222); f.addColorStop(0, back ? '#ffe98a' : c.field[0]); f.addColorStop(1, back ? '#ffcf2e' : c.field[1]); disc(222, f);
+    ring(225, 7, c.ink); g.fillStyle = c.ink;
+    if (back) {
+      g.font = `210px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(v, 256, 276); g.font = `58px ${F}`; const t = [...c.name].reverse().join(''); arcText(g, t, 176, 0, .36); arcText(g, '원', 172, Math.PI, 0, true); return;
+    }
+    if (c.img) { // 104줄짜리 상반신. 4배로 키워 픽셀을 또렷하게
+      g.save(); g.beginPath(); g.arc(256, 256, 221, 0, 7); g.clip(); g.imageSmoothingEnabled = false; const k = 4.6, x = Math.round(256 - c.cx * k), w = c.img.width * k, h = c.img.height * k;
+      g.shadowColor = '#0006'; g.shadowOffsetX = 7; g.shadowOffsetY = 9; g.shadowBlur = 3; g.drawImage(c.img, x, 58, w, h); g.restore(); // 왼쪽 위 빛에 생기는 그림자로 도톰하게
+      const y = 408; g.save(); g.beginPath(); g.arc(256, 256, 221, 0, 7); g.clip(); g.fillStyle = c.ink; g.fillRect(0, y - 6, 512, 120); g.restore(); // 이름판
+      g.fillStyle = c.field[0]; g.font = `56px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(c.name, 256, y + 28);
+    } else { g.font = `120px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(c.name, 256, 262); }
   });
 }
 const desk = () => cv(1024, 1024, (g) => {
@@ -181,7 +171,7 @@ function shapeBook() {
 }
 const coinMat = {};
 function coinMesh(c) {
-  if (!coinMat[c.val]) { const t = [face(c.val, false), face(c.val, true)].map(tex); for (const x of t) { x.center.set(.5, .5); x.rotation = Math.PI / 2; } const o = { metalness: .25, roughness: .4 }; const edge = tex(cv(512, 8, (g) => { g.fillStyle = metal(c.val)[2]; g.fillRect(0, 0, 512, 8); g.fillStyle = metal(c.val)[1]; for (let i = 0; i < 512; i += 8) g.fillRect(i, 0, 3, 8); })); coinMat[c.val] = [new T3.MeshStandardMaterial({ map: edge, ...o }), new T3.MeshStandardMaterial({ map: t[0], ...o }), new T3.MeshStandardMaterial({ map: t[1], ...o })]; }
+  if (!coinMat[c.val]) { const t = [face(c.val, false), face(c.val, true)].map(tex); for (const x of t) { x.center.set(.5, .5); x.rotation = Math.PI / 2; } const o = { metalness: .25, roughness: .4 }; const edge = tex(cv(512, 8, (g) => { g.fillStyle = FACE[c.val].rim; g.fillRect(0, 0, 512, 8); g.fillStyle = FACE[c.val].ink; for (let i = 0; i < 512; i += 8) g.fillRect(i, 0, 3, 8); })); coinMat[c.val] = [new T3.MeshStandardMaterial({ map: edge, ...o }), new T3.MeshStandardMaterial({ map: t[0], ...o }), new T3.MeshStandardMaterial({ map: t[1], ...o })]; }
   return mesh(new T3.CylinderGeometry(c.r, c.r, P.T, 40), coinMat[c.val]);
 }
 // 손: 길이 약 10cm, 손끝이 -z
@@ -198,9 +188,9 @@ function makeHand(skin, sleeve) {
 const hands = [makeHand('#f0b48c', '#1f2f5c'), makeHand('#dc9b70', '#8c2331')];
 // 칠 자리 표시(책 모양을 따라 눕힌 손자국)
 const mark = (() => {
-  const t = tex(cv(256, 384, (g) => { g.fillStyle = '#d3202f'; g.strokeStyle = '#d3202f'; g.globalAlpha = 1; g.lineCap = 'round'; g.beginPath(); g.ellipse(128, 262, 74, 82, 0, 0, 7); g.fill(); for (const [x, y, X, Y, w] of [[76, 200, 58, 82, 36], [112, 190, 106, 40, 38], [148, 190, 152, 50, 38], [180, 206, 200, 104, 32], [70, 290, 22, 206, 40]]) { g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); } }));
+  const t = tex(cv(256, 384, (g) => { g.lineCap = 'round'; for (const [c, e] of [['#fff', 7], ['#d3202f', 0]]) { g.fillStyle = g.strokeStyle = c; g.beginPath(); g.ellipse(128, 262, 74 + e, 82 + e, 0, 0, 7); g.fill(); for (const [x, y, X, Y, w] of [[76, 200, 58, 82, 36], [112, 190, 106, 40, 38], [148, 190, 152, 50, 38], [180, 206, 200, 104, 32], [70, 290, 22, 206, 40]]) { g.lineWidth = w + e * 2; g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); } } })); // 흰 테: 빨간 책에서도 보이게
   const g = new T3.PlaneGeometry(2, 2, 8, 8); g.rotateX(-Math.PI / 2);
-  const m = new T3.Mesh(g, new T3.MeshBasicMaterial({ map: t, transparent: true, opacity: .5, depthWrite: false })); m.userData.base = Float32Array.from(g.attributes.position.array); scene.add(m); return m;
+  const m = new T3.Mesh(g, new T3.MeshBasicMaterial({ map: t, transparent: true, opacity: .6, depthWrite: false })); m.userData.base = Float32Array.from(g.attributes.position.array); scene.add(m); return m;
 })();
 function drape() { const H = P.HANDS[hand], a = mark.geometry.attributes.position, b = mark.userData.base; for (let i = 0; i < a.count; i++) { const x = P.clamp(b[i * 3] * H.rx + aim.x, book.w / 2), z = P.clamp(b[i * 3 + 2] * H.rz + aim.z, book.d / 2); a.array[i * 3] = x; a.array[i * 3 + 1] = topY + bendH(x, z) + .07; a.array[i * 3 + 2] = z; } a.needsUpdate = true; mark.geometry.computeBoundingSphere(); }
 // 먼지
@@ -235,7 +225,7 @@ function shout(t) { const e = $('shout'); e.textContent = t; e.classList.remove(
 let art = {};
 function chips() {
   const f = v => art[v] = art[v] || [face(v, false).toDataURL(), face(v, true).toDataURL()], b = coins.filter(P.isBack).length;
-  $('chips').innerHTML = coins.map(c => `<i style="background-image:url(${f(c.val)[+P.isBack(c)]})"></i>`).join(''); $('chips').setAttribute('aria-label', `동전 ${coins.length}개 중 ${b}개 넘어감`);
+  $('chips').className = coins.length > 4 ? 'many' : ''; $('chips').innerHTML = coins.map(c => `<i style="background-image:url(${f(c.val)[+P.isBack(c)]})"></i>`).join(''); $('chips').setAttribute('aria-label', `동전 ${coins.length}개 중 ${b}개 넘어감`);
   $('pot').textContent = save.rule === 'take' ? `남은 동전 ${coins.length}개` : `판돈 ${won(coins.length * save.coin)}`;
 }
 function hud() {
@@ -415,6 +405,6 @@ function frame(now) {
   ren.render(scene, cam);
 }
 paint(); toSetup(); requestAnimationFrame(frame);
-if (document.fonts) Promise.all([document.fonts.load('40px "Do Hyeon"', '파'), document.fonts.load('40px "Nanum Pen Script"', '파')]).then(f => { if (f[0].length) { paint(); deal(mode === 'setup' ? P.layout(save.coin, save.n * 2, P.rng(3)) : coins); resize(); } }).catch(() => {});
+Promise.all([...(document.fonts ? [document.fonts.load('40px "Do Hyeon"', '파'), document.fonts.load('40px "Nanum Pen Script"', '파')].map(p => p.catch(() => {})) : []), ...pics]).then(() => { paint(); deal(mode === 'setup' ? P.layout(save.coin, save.n * 2, P.rng(3)) : coins); if (mode !== 'setup') chips(); resize(); }).catch(() => {});
 window.panohmino = { state: () => ({ mode, who, look, own: save.own, wear: save.wear, wins: save.wins, took: [...took], turns, wallet: save.wallet, back: coins.filter(P.isBack).length, coins: coins.map(c => [c.p[0], c.p[2], P.isBack(c)]) }), screen: (x, z) => { const v = new T3.Vector3(x, topY, z).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } }; // 자동 시험용(읽기만)
 }
