@@ -9,6 +9,7 @@
 html,body{height:100%}
 body{margin:0;word-break:keep-all;overflow:hidden;background:#1d140f;color:var(--ink);font:700 16px/1.35 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 p,h1,h2{margin:0}h1,h2{font-weight:400}b{font-weight:700}i{font-style:normal}
+*{touch-action:manipulation} /* 두 번 눌러도 화면이 확대되지 않게. 책 화면과 치기 버튼은 아래에서 none */
 #view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}
 #view:focus-visible{outline:2px dashed var(--ink);outline-offset:-6px}
 button{font:inherit;color:inherit;min-height:44px;border:0;background:none;padding:4px 8px;cursor:pointer;touch-action:manipulation}
