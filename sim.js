@@ -124,9 +124,11 @@
         if (hit > 18 && onHit) onHit(c, hit);
       }
       const flat = Math.abs(N[1]), slow = Math.hypot(...c.v) < 7 && Math.hypot(...c.w) < 5;
-      if (flat < 0.5 && c.age > 1.6) c.w[0] += 30 * dt; // 모서리로 선 동전은 넘어뜨린다
+      // 모서리로 서거나 기대 멈춘 동전은 0.25초 뒤 가까운 면 쪽으로 눕힌다(예전에는 x축으로만 밀어 x쪽을 보고 선 동전은 바퀴처럼 돌기만 하다 5초 뒤에야 누움)
+      c.stuck = flat < 0.96 && slow && c.p[1] < ground + c.r + T ? (c.stuck || 0) + dt : 0;
+      if (c.stuck > 0.25) { const s = N[1] >= 0 ? 1 : -1, h = Math.hypot(N[0], N[2]) || 1; turn(c.q, -N[2] * s / h * 8, 0, N[0] * s / h * 8, dt); c.p[1] = Math.min(c.p[1], ground + c.r * h + T); } // 바닥에 걸려 잘 안 넘어가니 직접 돌려 눕힌다
       c.still = flat > 0.96 && slow && c.p[1] < ground + T * 2 ? c.still + dt : 0;
-      if (c.still > 0.06 || c.age > 5) settle(c, ground);
+      if (c.still > 0.06 || c.age > 3) settle(c, ground);
     }
     // 겹친 동전은 옆으로 밀어낸다
     // shortcut: 동전이 포개지지 않고 미끄러짐, 포개기 기술을 넣을 때 고침
