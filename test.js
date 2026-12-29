@@ -33,7 +33,7 @@ function match(book, rule, n, lv, first) {
   }
   return { who: -1, turn: 200 };
 }
-for (const rule of ['sweep', 'take']) for (const n of [1, 2, 3]) {
+for (const rule of ['sweep', 'take']) for (const n of rule === 'take' ? [1, 2, 3, 5] : [1, 2, 3]) { // 따먹기는 500원을 100원 다섯 개로도 건다
   const row = [[0, 1], [1, 2], [0, 2]].map(lv => { let w = 0, d = 0, t = 0, mx = 0; const N = 60; for (let i = 0; i < N; i++) { const r = match(P.prep(P.BOOKS[i % 7].id, i % 4 === 3, i % 5 / 4), rule, n, lv, i & 1); if (r.who === 1) w++; if (r.who < 0) d++; t += r.turn; mx = Math.max(mx, r.turn); } assert(mx < 200, '끝나지 않는 판'); return `${lv.join('대')} 고수승 ${pct(w, N - d)}(비김 ${d}) 평균 ${(t / N).toFixed(1)}차례 최대 ${mx}`; });
   console.log(rule, '각', n, '개 |', row.join(' | '));
 }
@@ -50,7 +50,7 @@ function crowd(book, rule, n, k, R2) {
   }
   return { turn: 300, d: null };
 }
-for (const rule of ['sweep', 'take']) for (const [k, n] of [[3, 2], [4, 2]]) { // 4명 세 개씩 싹쓸이는 300차례 안에 안 끝나는 판이 나와서 두 개까지로 막았다(시험이 오래 걸려 뺐다)
+for (const rule of ['sweep', 'take']) for (const [k, n] of rule === 'take' ? [[3, 2], [4, 2], [4, 5]] : [[3, 2], [4, 2]]) { // 4명 세 개씩 싹쓸이는 300차례 안에 안 끝나는 판이 나와서 두 개까지로 막았다(시험이 오래 걸려 뺐다)
   let t = 0, mx = 0, hang = 0; const N = 20; for (let i = 0; i < N; i++) { const r = crowd(P.prep(P.BOOKS[i % 7].id), rule, n, k, P.rng(100 + i)); if (!r.d) hang++; else assert.equal(r.d.reduce((a, b) => a + b), 0, '돈의 합'); t += r.turn; mx = Math.max(mx, r.turn); }
   console.log(rule, k, '명 각', n, '개 | 평균', (t / N).toFixed(1), '차례 최대', mx, '안 끝남', hang);
   assert(!hang, k + '명 판이 끝나야 함');
