@@ -452,7 +452,7 @@ function menu() {
   if (k >= 0) $('booktip').textContent = solo() ? '돈이 다 떨어졌어요. 숙제를 해 주면 벌 수 있어요' : `${k ? nm(k) + ' ' : ''}돈이 다 떨어졌어요. 친구에게 숙제를 받으면 벌 수 있어요`; else if (hw >= 0) $('booktip').textContent = `${isNet() ? '' : nm(hw) + ' '}숙제가 남았어요` + (duo() && !few ? '. 판 중에 제 차례마다 한 문제씩 풀어요' : '');
   $('fix').hidden = !solo() || !has || w < 10; $('fix').disabled = save.wallet < P.WEAR.fix; $('fix').textContent = `낡았다. 테이프 ${won(P.WEAR.fix)}`;
   $('rule').textContent = save.rule === 'sweep' ? '싹쓸이' : '따먹기'; $('open').textContent = save.open ? '책 펴고' : '책 덮고'; $('ruletip').textContent = tip || (save.rule === 'sweep' ? '다 뒤집은 사람이 전부 가져감' : '내가 뒤집은 건 내 것');
-  if (isNet() && hwq[0]) { $('start').textContent = '숙제 마저 하기'; $('start').disabled = false; } else if (k >= 0) { const w8 = isNet() && N.req >= 0; $('start').textContent = w8 ? '숙제 기다리는 중' : HWGO(); $('start').disabled = w8; } else if (few) { $('start').textContent = hw >= 0 ? `${nm(hw)} 숙제 마저 하기` : '판돈을 줄여 봐요'; $('start').disabled = hw < 0; } else if (!solo() && !has) { $('start').textContent = '혼자 할 때 살 수 있어요'; $('start').disabled = true; } else if (isNet()) { $('start').disabled = !N.on || !peers().length || !!N.offer || N.req >= 0; $('start').textContent = !N.on ? '방에 들어가면 시작해요' : !peers().length ? '친구를 기다리는 중' : N.req >= 0 ? '숙제 기다리는 중' : N.offer ? '친구 대답 기다리는 중' : `${s} 걸자고 하기`; }
+  if (isNet() && hwq[0]) { $('start').textContent = '숙제 마저 하기'; $('start').disabled = false; } else if (k >= 0) { const w8 = isNet() && N.req >= 0; $('start').textContent = w8 ? '숙제 기다리는 중' : HWGO(); $('start').disabled = w8; } else if (few) { $('start').textContent = hw >= 0 ? `${nm(hw)} 숙제 마저 하기` : '판돈을 줄여 봐요'; $('start').disabled = hw < 0; } else if (!solo() && !has) { $('start').textContent = '혼자 할 때 살 수 있어요'; $('start').disabled = true; } else if (isNet()) { const busy = peers().every(g => N.hwing[g]); $('start').disabled = !N.on || !peers().length || busy || !!N.offer || N.req >= 0; $('start').textContent = !N.on ? '방에 들어가면 시작해요' : !peers().length ? '친구를 기다리는 중' : N.req >= 0 ? '숙제 기다리는 중' : busy ? '친구가 숙제하는 중' : N.offer ? '친구 대답 기다리는 중' : `${s} 걸자고 하기`; }
   else { $('start').textContent = has ? `${s} 걸고 한 판` : save.wallet >= b.price ? `${b.name} 사기 ${won(b.price)}` : `${won(b.price - save.wallet)} 모자라요`; $('start').disabled = !has && save.wallet < b.price; }
 }
 $('title').textContent = NAME;
@@ -493,7 +493,7 @@ const payOf = (k, lv) => k === 'math' ? P.HOMEWORK.math[lv][1] : P.HOMEWORK.copy
 const takers = () => seatsOf().filter(w => !hwq[w]); // 숙제를 받을 수 있는 사람(이미 받은 사람은 빼고)
 function hwAsk() { const b = $('hwask'), can = solo() || (duo() ? takers().length > 0 : N.on && !hwq[0] && N.req < 0 && peers().length > 0); b.hidden = isNet() && !N.on; b.disabled = !can; b.textContent = solo() ? `${foeShort()} 숙제 해 주기` : isNet() && N.req >= 0 ? '숙제 기다리는 중' : '숙제 받기'; } // 고르기 화면에 늘 있는 숙제 버튼
 const hwBtn = (k, lv, off) => `<button class="go" data-hw="${k}" data-lv="${lv}"${off ? ' disabled' : ''}>${k === 'copy' ? '국어 문장 따라 쓰기' : `${P.HOMEWORK.math[lv][0]} 수학${solo() ? ' 풀기' : ''}`}<small>${won(payOf(k, lv))}씩</small></button>`;
-function hwView(v, quit) { for (const k of ['hwpick', 'hwform', 'hwend']) $(k).hidden = k !== v; $('hwquit').hidden = v === 'hwend' || HW.lock; $('hwquit').textContent = quit || (HW.got ? '여기까지만 하기' : '그만하기'); }
+function hwView(v, quit) { for (const k of ['hwpick', 'hwform', 'hwend']) $(k).hidden = k !== v; const early = v === 'hwform' && HW.stage === 'do'; $('hwquit').hidden = v === 'hwend' || (HW.lock && !early); $('hwquit').textContent = early ? '여기까지 내기' : quit || (HW.got ? '여기까지만 하기' : '그만하기'); } // 친구 숙제는 다 못 풀어도 여기까지 내기가 된다
 function hwOpen(title) { $('hwt').textContent = title; if (!$('hw').open) $('hw').showModal(); }
 function marks(ok) { $('marks').innerHTML = HW.list.map((_, i) => `<li${ok[i] === 1 ? ' class="ok"' : ok[i] === 0 ? ' class="no"' : ''}>${i + 1}</li>`).join(''); }
 function openHomework(w) { // 언제든 받을 수 있다. 혼자면 상대 숙제 고르기, 친구랑이면 누구에게 숙제를 받을지 고르기(한 폰이면 먼저 누가 받을지)
@@ -505,22 +505,30 @@ function openHomework(w) { // 언제든 받을 수 있다. 혼자면 상대 숙�
   $('hwwhat').textContent = !gs.length ? '숙제를 줄 만큼 돈이 있는 친구가 없어요' : `${duo() ? nm(w) + ': ' : ''}누구에게 숙제를 받을까요? 맞힌 만큼 그 친구 돈에서 받아요`;
   $('hwlist').innerHTML = gs.map(k => `<button class="go" data-to="${k}">${nm(k)}<small>${won(purse(k))}</small></button>`).join(''); hwView('hwpick', '나중에 할래'); hwOpen('숙제 받기');
 }
-function givePick(k, w) { // k가 w에게 줄 숙제를 고른다. 한 폰이면 같은 폰에서, 각자 폰이면 내(k = 0) 폰에서
-  const money = purse(k), M2 = P.HOMEWORK.math; Object.assign(HW, { stage: 'give', from: k, who: w, at: 0, got: 0, lock: false, one: false }); $('marks').innerHTML = '';
-  $('hwwhat').textContent = `${ga(w)} 숙제를 달래요. ${duo() ? ga(k) + ' ' : ''}골라 줘요. 맞힌 만큼 ${k ? nm(k) + ' ' : '내 '}돈에서 줘요`;
-  $('hwlist').innerHTML = hwBtn('copy', 0, money < 5 * P.HOMEWORK.copy) + `<div>${M2.map((m, i) => hwBtn('math', i, money < 5 * m[1])).join('')}</div>`;
-  $('hwgift').hidden = money < 600; $('hwgift').textContent = `봐주기. ${k ? nm(k) + ' ' : '내 '}돈 500원 주기`; hwView('hwpick', '안 줄래'); hwOpen(`${nm(w)}에게 줄 숙제`);
+const hwName = (kind, lv) => kind === 'copy' ? '국어 문장 따라 쓰기' : `${P.HOMEWORK.math[lv][0]} 수학`;
+function kindPick(k) { // 숙제를 받는 사람이 k에게 받을 숙제를 고른다. k 돈으로 다 맞힌 때 줄 수 있는 것만
+  const money = purse(k), M2 = P.HOMEWORK.math; Object.assign(HW, { stage: 'kind', from: k }); $('hwgift').hidden = true;
+  $('hwwhat').textContent = `${nm(k)}에게 어떤 숙제를 받을까요? 맞힌 만큼 ${nm(k)} 돈에서 받아요`;
+  $('hwlist').innerHTML = hwBtn('copy', 0, money < 5 * P.HOMEWORK.copy) + `<div>${M2.map((m, i) => hwBtn('math', i, money < 5 * m[1])).join('')}</div>`; hwView('hwpick', '나중에 할래');
+}
+function givePick(k, w, kind, lv) { // 숙제를 줄 k가 w의 요청을 수락하거나 거절한다. 한 폰이면 같은 폰에서, 각자 폰이면 내(k = 0) 폰에서
+  const money = purse(k), most = 5 * payOf(kind, lv); Object.assign(HW, { stage: 'give', from: k, who: w, kind, lv, at: 0, got: 0, lock: false, one: false }); $('marks').innerHTML = '';
+  $('hwwhat').textContent = `${ga(w)} ${hwName(kind, lv)} 숙제를 달래요. 맞힌 만큼 ${k ? nm(k) + ' ' : '내 '}돈에서 줘요(다 맞히면 ${won(most)})`;
+  $('hwlist').innerHTML = `<button class="go" data-ok="1"${money < most ? ' disabled' : ''}>${duo() && k ? nm(k) + ' ' : ''}수락하기</button>`;
+  $('hwgift').hidden = money < 600; $('hwgift').textContent = `봐주기. ${k ? nm(k) + ' ' : '내 '}돈 500원 주기`; hwView('hwpick', '안 줄래'); hwOpen(`${nm(w)} 숙제 요청`);
 }
 const mkHw = (kind, lv, from) => ({ from, kind, lv, pay: payOf(kind, lv), list: P.homework(kind, Math.random, lv), at: 0, got: 0, ok: [], ms: 0, keys: 0, sent: false }); // from: 숙제를 준 사람(각자 폰이면 방 자리 번호)
 const tell = o => { if (isNet() && N.on) net.send(o); };
 $('hwlist').onclick = e => {
   const me = e.target.closest('[data-me]'); if (me && HW.stage === 'who') return openHomework(+me.dataset.me);
   const t = e.target.closest('[data-to]'), b = e.target.closest('[data-hw]');
-  if (t && HW.stage === 'ask') { const k = +t.dataset.to; if (duo()) return givePick(k, HW.who); net.send({ t: 'hwreq', to: gl(k) }); N.req = gl(k); $('hw').close(); return say(`${nm(k)}에게 숙제를 달라고 했어요`); }
-  if (!b || b.disabled) return; const kind = b.dataset.hw, lv = +b.dataset.lv;
+  if (t && HW.stage === 'ask') return kindPick(+t.dataset.to);
+  const ok = e.target.closest('[data-ok]');
+  if (!(b && !b.disabled) && !(ok && !ok.disabled)) return; const kind = b ? b.dataset.hw : HW.kind, lv = b ? +b.dataset.lv : HW.lv;
   if (HW.stage === 'solo') return startHomework(kind, lv);
-  if (HW.stage !== 'give') return; const w = HW.who;
-  if (isNet()) { const g = gl(w); N.giving[g] = { kind, lv }; net.send({ t: 'hw', to: g, kind, lv }); $('hw').close(); return say(`${nm(w)}에게 숙제를 줬어요`); }
+  if (HW.stage === 'kind') { const k = HW.from; if (duo()) return givePick(k, HW.who, kind, lv); net.send({ t: 'hwreq', to: gl(k), kind, lv }); N.req = gl(k); $('hw').close(); return say(`${nm(k)}에게 ${hwName(kind, lv)} 숙제를 달라고 했어요`); }
+  if (HW.stage !== 'give' || !ok) return; const w = HW.who;
+  if (isNet()) { const g = gl(w); N.giving[g] = { kind, lv }; N.hwing[g] = 1; net.send({ t: 'hw', to: g, kind, lv }); $('hw').close(); return say(`${nm(w)}에게 숙제를 줬어요. 숙제가 끝나면 같이 판을 할 수 있어요`); }
   hwq[w] = mkHw(kind, lv, HW.from); $('hw').close(); if (able().length < 2) setTimeout(() => doHw(w)); // 판을 할 사람이 없으면 바로 숙제
 };
 $('hwgift').onclick = () => { const k = HW.from, w = HW.who; if (HW.stage !== 'give') return; purse(k, -500); store(); if (isNet()) { net.send({ t: 'gift', to: gl(w) }); tell({ t: 'money', money: save.fw }); say(`${nm(w)}에게 500원을 줬어요`); } else purse(w, 500); store(); $('hw').close(); }; // 봐주기: 숙제 없이 500원
@@ -535,10 +543,10 @@ function handIn() { // 다 풀었다: 숙제를 낸다
   if (duo()) { const k = q.from; $('hwsay').textContent = `${ga(k)} 확인해요`; $('hwtake').textContent = amt ? `확인하고 ${won(amt)} 주기` : '확인'; HW.act = () => { const a = Math.min(amt, purse(k)); purse(k, -a); purse(HW.who, a); store(); hwq[HW.who] = null; HW.lock = false; $('hw').close(); }; return $('hwtake').focus(); }
   const show = () => { $('hwsay').textContent = `${ga(lw(q.from))} 확인하면 돈을 받아요`; $('hwtake').textContent = '확인 기다리는 중'; $('hwtake').disabled = true; HW.lock = false; $('hwquit').hidden = false; $('hwquit').textContent = '닫기'; };
   if (q.sent) return show();
-  $('hwsay').textContent = '다 풀었어요. 숙제를 내요'; $('hwtake').textContent = '숙제 내기'; HW.act = () => { net.send({ t: 'hwdone', to: q.from, ok: q.ok }); q.sent = true; show(); }; $('hwtake').focus();
+  $('hwsay').textContent = q.early ? '여기까지 풀었어요. 숙제를 내요' : '다 풀었어요. 숙제를 내요'; $('hwtake').textContent = '숙제 내기'; HW.act = () => { net.send({ t: 'hwdone', to: q.from, ok: q.ok }); q.sent = true; show(); }; $('hwtake').focus();
 }
 function paid(amt) { // 각자 폰: 친구가 확인하고 돈을 줬다
-  purse(0, amt); store(); hwq[0] = null; tell({ t: 'hwend', money: save.fw }); HW.lock = false;
+  purse(0, amt); store(); hwq[0] = null; N.tip = ''; tell({ t: 'hwend', money: save.fw }); HW.lock = false;
   if ($('hw').open && HW.stage === 'do') { hwView('hwend'); $('hwsay').textContent = '친구가 확인했어요'; $('hwsum').textContent = `${won(amt)} 받았어요`; $('hwtake').disabled = false; $('hwtake').textContent = '돈 받기'; HW.act = () => $('hw').close(); } else say(`숙제 돈 ${won(amt)} 받았어요`);
   if (mode === 'setup') menu();
 }
@@ -549,7 +557,7 @@ function check(m) { // 각자 폰: 친구가 낸 숙제를 확인하고 돈을 �
 }
 function inbox() { // 판이나 다른 창이 끝나면 미루어 둔 숙제 요청·확인을 하나씩 연다
   if (!isNet() || playing() || $('hw').open || $('ask').open) return; const m = N.inbox.shift(); if (!m) return;
-  if (!N.here[m.from]) return inbox(); if (m.t === 'hwreq') { if (purse(0) < 5 * P.HOMEWORK.copy || hwq[0]) { net.send({ t: 'hwno', to: m.from }); return inbox(); } return givePick(0, lw(m.from)); } check(m);
+  if (!N.here[m.from]) return inbox(); if (m.t === 'hwreq') { if (purse(0) < 5 * P.HOMEWORK.copy || hwq[0]) { net.send({ t: 'hwno', to: m.from }); return inbox(); } return givePick(0, lw(m.from), m.kind, m.lv); } check(m);
 }
 function question() {
   tell({ t: 'hwat', n: HW.at + 1, money: save.fw }); HW.shown = false; HW.t0 = 0; const { q, by } = HW.list[HW.at], old = $('hwa'), a = old.cloneNode(); a.readOnly = false; a.value = ''; old.replaceWith(a); // 새 칸으로 갈아 끼워야 한글 마지막 글자가 다음 문제에 따라오지 않는다
@@ -575,7 +583,7 @@ function next() {
   hwView('hwend'); HW.act = () => HW.got ? $('hw').close() : openHomework(); $('hwtake').disabled = false; $('hwsay').textContent = HW.got ? THANKS[save.rival] : '다 틀렸잖아! 다시 해 줘.'; $('hwsum').textContent = `${won(HW.got)} 벌었어요` + (HW.keys ? `. 1분에 ${Math.round(HW.keys / Math.max(1, HW.ms) * 60000)}타` : ''); $('hwtake').textContent = HW.got ? '돈 받기' : '다시 풀기'; $('hwtake').focus();
   if (HW.got) [523, 659, 784].forEach((f, i) => tone(f, .25, .1, 'triangle', f, i * .1));
 }
-$('hwtake').onclick = () => { if (HW.act) HW.act(); }; $('hwask').onclick = () => { if (mode === 'setup' && !$('hwask').disabled) openHomework(); }; $('hwquit').onclick = () => { if (HW.stage === 'give' && isNet()) net.send({ t: 'hwno', to: gl(HW.who) }); HW.lock = false; $('hw').close(); };
+$('hwtake').onclick = () => { if (HW.act) HW.act(); }; $('hwask').onclick = () => { if (mode === 'setup' && !$('hwask').disabled) openHomework(); }; $('hwquit').onclick = () => { if (HW.stage === 'do' && !$('hwform').hidden) { const q = hwq[HW.who]; for (let i = HW.at; i < HW.list.length; i++) if (q.ok[i] === undefined) q.ok[i] = 0; q.early = true; q.at = HW.at = HW.list.length; return handIn(); } if (HW.stage === 'give' && isNet()) net.send({ t: 'hwno', to: gl(HW.who) }); HW.lock = false; $('hw').close(); };
 $('hw').addEventListener('cancel', e => { if (HW.lock) return e.preventDefault(); if (HW.stage === 'give' && isNet()) net.send({ t: 'hwno', to: gl(HW.who) }); }); // 숙제 중에는 Esc로 못 닫는다
 $('hw').addEventListener('close', () => { const one = HW.one && HW.stage === 'do'; HW.on = HW.one = false; HW.act = null; HW.stage = ''; if (one && playing()) return later(400, pass); setTimeout(inbox); if (mode === 'over') return againText(); if (mode !== 'setup') return; menu(); resize(); $('start').focus(); });
 
@@ -629,8 +637,8 @@ function onNet(m) {
   else if (!me) return;
   else if (m.t === 'hi' && okMoney(m.money)) { N.known[g] = 1; N.hwing[g] = m.hw ? 1 : 0; if (inMatch(g)) { if (m.mid !== N.mid) stop(`${ga(lw(g))} 판을 떠났다`); else if (N.last) net.send(N.last); } if (!inMatch(g)) N.money[g] = m.money; if (!playing()) say(N.tip); }
   else if (['money', 'hwat', 'hwend'].includes(m.t) && okMoney(m.money)) { if (!inMatch(g)) N.money[g] = m.money; if (m.t !== 'money') N.hwing[g] = m.t === 'hwat' ? 1 : 0; if (!playing()) say(N.tip); }
-  else if (m.t === 'hwreq') { if (purse(0) < 5 * P.HOMEWORK.copy || hwq[0]) return net.send({ t: 'hwno', to: g }); N.inbox = N.inbox.filter(k => k.from !== g || k.t !== 'hwreq'); N.inbox.push({ t: 'hwreq', from: g }); inbox(); }
-  else if (m.t === 'hw' && g === N.req && okHw(m)) { N.req = -1; hwq[0] = mkHw(m.kind, m.lv, g); if (mode === 'over') toSetup(); if ($('hw').open) $('hw').close(); closeAsk(); doHw(0); }
+  else if (m.t === 'hwreq' && okHw(m)) { if (purse(0) < 5 * payOf(m.kind, m.lv) || hwq[0]) return net.send({ t: 'hwno', to: g }); N.inbox = N.inbox.filter(k => k.from !== g || k.t !== 'hwreq'); N.inbox.push({ t: 'hwreq', from: g, kind: m.kind, lv: m.lv }); inbox(); }
+  else if (m.t === 'hw' && g === N.req && okHw(m)) { N.req = -1; hwq[0] = mkHw(m.kind, m.lv, g); if (mode === 'over') toSetup(); if ($('hw').open) $('hw').close(); closeAsk(); if (mode === 'setup') menu(); doHw(0); }
   else if (m.t === 'hwno' && g === N.req) { N.req = -1; say(`${ga(lw(g))} 이번엔 숙제를 안 준대요. 다른 친구에게 받아 봐요`); }
   else if (m.t === 'gift' && g === N.req) { N.req = -1; purse(0, 500); store(); tell({ t: 'money', money: save.fw }); say('친구가 봐줬어요. 500원을 받았어요'); }
   else if (m.t === 'hwdone' && N.giving[g] && okOk(m.ok)) { N.inbox.push({ t: 'hwdone', from: g, ok: m.ok }); inbox(); }
