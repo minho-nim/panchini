@@ -7,7 +7,13 @@
     spin: 0.14,      // 튀는 속도 → 회전 속도. 힘 60%에서 반 바퀴
     push: 0.13,      // 바깥으로 밀리는 비율
     noise: 0.05,     // 같은 힘이어도 생기는 차이
-    bounce: 0.3, rub: 0.4
+    bounce: 0.3, rub: 0.4,
+    // 한쪽 들림: 손 쪽 가장자리가 먼저 들려야 돈다. 손에서 air(cm)만큼 멀어질 때마다 기울기가 1/e로 줄어, 먼 동전은 뒤집히지 않고 뛰기만 한다
+    air: 2.6, lean: 1.35,
+    mass: 6,         // 이 무게(g)보다 무거우면 덜 뜨고 덜 밀린다. 100원(5.4g)은 잘 날아가고 500원(7.7g)은 더 세게 쳐야 한다
+    lift: 0.6, slide: 1.2,
+    // 책 치는 자리: 가운데(0)는 책이 덜 휘어 덜 튀고, 가장자리(1)로 갈수록 잘 튄다
+    mid: 0.85, rim: 0.5
   };
   const BOOKS = [
     { id: 'kor', name: '국어', w: 18.8, d: 25.7, h: 1.7, el: 1.0, fall: 9, price: 0, prank: '북어', tip: '무난해요. 처음이라면 이 책' },
@@ -69,12 +75,14 @@
       if (c.held) continue;
       const gap = d * (1 - 1 / e), ux = dx / d, uz = dz / d;
       const n = CFG.noise * (1 + up), j = () => 1 + (rand() * 2 - 1) * n;
-      const vy = CFG.slap * H.pow * (c.p[0] * shot.x < 0 ? book.gutter || 1 : 1) * shot.power * book.el * (1 + 0.28 * up - 0.12 * dn) * Math.exp(-gap / (book.fall * H.fall)) * Math.pow(5.4 / c.m, 0.08) * j();
+      const heavy = CFG.mass / c.m, spot = Math.min(1, Math.hypot(shot.x / (book.w / 2), shot.z / (book.d / 2)));
+      const vy = CFG.slap * H.pow * (c.p[0] * shot.x < 0 ? book.gutter || 1 : 1) * shot.power * book.el * (1 + 0.28 * up - 0.12 * dn) * Math.exp(-gap / (book.fall * H.fall)) * Math.pow(heavy, CFG.lift) * (CFG.mid + CFG.rim * spot * spot) * j();
       if (vy < 12) continue;
-      c.turns = vy * vy * 2 * CFG.spin / (CFG.g * 6.283); // 공중에서 도는 바퀴 수(예상)
-      const w = vy * CFG.spin * j(), a = (rand() - 0.5) * 0.3 * (1 + up);
+      const tilt = Math.min(1.25, CFG.lean * Math.exp(-gap / (CFG.air * Math.sqrt(H.fall)))); // 가까울수록 한쪽만 들려 잘 돈다
+      c.turns = vy * vy * 2 * CFG.spin * tilt / (CFG.g * 6.283); // 공중에서 도는 바퀴 수(예상)
+      const w = vy * CFG.spin * tilt * j(), a = (rand() - 0.5) * 0.3 * (1 + up), push = CFG.push * Math.pow(heavy, CFG.slide);
       const ax = ux * Math.cos(a) - uz * Math.sin(a), az = ux * Math.sin(a) + uz * Math.cos(a);
-      c.v = [ax * vy * CFG.push + Math.sign(c.p[0]) * up * 9 - c.p[0] * dn * 2.6, vy, az * vy * CFG.push - c.p[2] * dn * 0.8];
+      c.v = [ax * vy * push + Math.sign(c.p[0]) * up * 9 - c.p[0] * dn * 2.6, vy, az * vy * push - c.p[2] * dn * 0.8];
       c.w = [az * w, (rand() - 0.5) * 3, -ax * w];
       c.rest = false; c.still = 0;
     }
