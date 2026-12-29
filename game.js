@@ -11,17 +11,18 @@ const gl = w => (w + N.seat) % 4, lw = g => (g - N.seat + 4) % 4; // 이 화면�
 
 /* ---------- 저장 ---------- */
 const KEY = 'panohmino-v1'; // 옛 이름 그대로 둔다. 바꾸면 하던 기록이 사라진다
-const save = { wallet: 2000, book: 'kor', rival: 0, rule: 'sweep', open: 0, hand: 'palm', own: ['kor'], wear: {}, fixed: {}, wins: {}, coin: 100, n: 2, mute: false, calm: false, guide: true, played: 0, mode: 'solo', way: 'duo', many: 2, fw2: 2000, fw3: 2000, fw4: 2000, rw: P.RIVALS.map(r => r.purse) }; // wallet: 내 돈(혼자 할 때도, 친구랑 할 때도), fw2~fw4: 한 폰으로 같이 할 때 2~4번 돈, many: 한 폰으로 할 때 사람 수, rw: 상대마다 남은 돈
+const save = { wallet: 2000, book: 'kor', rival: 0, rule: 'sweep', open: 0, hand: 'palm', own: ['kor'], wear: {}, fixed: {}, wins: {}, coin: 100, n: 2, mute: false, calm: false, guide: true, played: 0, mode: 'solo', way: 'duo', many: 2, dw1: 2000, dw2: 2000, dw3: 2000, dw4: 2000, rw: P.RIVALS.map(r => r.purse) }; // wallet: 내 돈(혼자 할 때도, 각자 폰으로 할 때도), dw1~dw4: 한 폰으로 같이 할 때 나·2~4번 돈(고를 때마다 2,000원으로 새로), many: 한 폰으로 할 때 사람 수, rw: 상대마다 남은 돈
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* 저장 없이도 된다 */ }
 if (save.rival === P.RIVALS.length) { save.rival = 0; save.mode = 'duo'; } // 예전 저장: 상대 번호 3 = 친구
 if (!['solo', 'duo', 'net'].includes(save.mode)) save.mode = 'solo'; if (save.way !== 'net') save.way = 'duo';
 if (!Array.isArray(save.rw) || save.rw.length !== P.RIVALS.length || !save.rw.every(Number.isFinite)) save.rw = P.RIVALS.map(r => r.purse);
 delete save.fw; // 예전 친구랑 돈(1번)은 지우고 내 돈 하나로
-const FW = ['wallet', 'fw2', 'fw3', 'fw4']; for (const k of FW) if (!Number.isFinite(save[k])) save[k] = 2000; if (![2, 3, 4].includes(save.many)) save.many = 2;
+for (const k of ['fw2', 'fw3', 'fw4']) delete save[k]; // 예전 2~4번 돈
+const FW = ['dw1', 'dw2', 'dw3', 'dw4'], fresh = () => { for (const k of FW) save[k] = 2000; }; if (!FW.every(k => Number.isFinite(save[k]))) fresh(); if (!Number.isFinite(save.wallet)) save.wallet = 2000; if (![2, 3, 4].includes(save.many)) save.many = 2;
 const solo = () => save.mode === 'solo', duo = () => save.mode === 'duo', isNet = () => save.mode === 'net'; // 혼자, 한 폰으로 같이(2~4명), 방 코드로 각자(2~4명)
 let G = save; // 이번 판의 책·규칙·판돈. 방 대결은 서로 약속한 값
-// 주머니 돈: 내 돈은 혼자 할 때와 친구랑 할 때 같은 지갑. 한 폰의 2~4번은 이 폰에 따로 둔다. shortcut: 돈은 각자 기기에만 있어 고칠 수 있음, 순위표를 만들면 서버에 두기
-function purse(w, add = 0) { if (w && isNet()) { const g = gl(w); return N.money[g] = Math.max(0, N.money[g] + add); } if (w && solo()) return save.rw[save.rival] = Math.max(0, save.rw[save.rival] + add); const k = FW[w]; return save[k] = Math.max(0, save[k] + add); }
+// 주머니 돈: 내 돈은 혼자 할 때와 각자 폰으로 할 때 같은 지갑. 한 폰으로 같이는 고를 때마다 모두 2,000원으로 새로 하고 지갑과 따로 둔다. shortcut: 돈은 각자 기기에만 있어 고칠 수 있음, 순위표를 만들면 서버에 두기
+function purse(w, add = 0) { if (w && isNet()) { const g = gl(w); return N.money[g] = Math.max(0, N.money[g] + add); } if (w && solo()) return save.rw[save.rival] = Math.max(0, save.rw[save.rival] + add); const k = duo() ? FW[w] : 'wallet'; return save[k] = Math.max(0, save[k] + add); }
 if (!Array.isArray(save.own) || !save.own.includes('kor')) save.own = ['kor'];
 for (const k of ['wear', 'fixed', 'wins']) if (!save[k] || typeof save[k] !== 'object') save[k] = {};
 if (!save.own.includes(save.book) || !P.BOOKS.some(b => b.id === save.book)) save.book = 'kor';
@@ -432,7 +433,7 @@ function finish(d, why) { // d: 사람마다 오르내리는 돈(각자 폰에�
 }
 function againText() { const s = G.coin * G.n, none = poor(), low = solo() ? s > purse(0) || s > purse(1) : duo() ? ready().length < 2 : s > purse(0) || !!hwq[0], wait = isNet() && (N.offer || !peers().length); $('again').disabled = low || !!wait; $('again').hidden = low; $('back').className = low ? 'go' : ''; $('back').textContent = none ? HWGO() : low ? '판돈 다시 정하기' : '다시 고르기'; $('again').textContent = !wait ? '한 판 더' : N.offer ? '친구 대답 기다리는 중' : '친구가 없어요'; }
 const setupCoins = () => { const k = solo() ? 2 : Math.max(2, seatsOf().length); return P.layout(save.coin, capN(k) * k, P.rng(3)); }; // 고를 때 책 위에 미리 놓는 동전
-function toSetup() { token++; mode = 'setup'; for (const m of seats) m.userData.mood = 0; G = save; paint(); $('over').hidden = $('hud').hidden = true; $('setup').hidden = false; wob = null; swing = null; setBend(0); deal(setupCoins()); menu(); resize(); setTimeout(inbox); allowance(); }
+function toSetup() { token++; mode = 'setup'; for (const m of seats) m.userData.mood = 0; G = save; paint(); $('over').hidden = $('hud').hidden = true; $('setup').hidden = false; wob = null; swing = null; setBend(0); deal(setupCoins()); menu(); resize(); setTimeout(inbox); }
 
 /* ---------- 고르기 화면 ---------- */
 const OPT = { with: [['solo', '혼자'], ['pal', '친구랑']], way: [['duo', '한 폰으로 같이'], ['net', '각자 폰으로']], many: [[2, '2명'], [3, '3명'], [4, '4명']], rival: P.RIVALS.map((r, i) => [i, r.name]) };
@@ -465,7 +466,7 @@ let look = save.book; // 구경 중인 책(아직 안 산 책일 수 있음)
 for (const k in OPT) $('f-' + k).innerHTML = OPT[k].map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"><span>${k === 'rival' ? `<b>${t}</b><small></small>` : t}</span></label>`).join('');
 function paint() { for (const b of P.BOOKS) covers[b.id] = cover(b); setBook(mode === 'setup' ? look : G.book); }
 function redo(k) { if (k === 'book' || k === 'open') setBook(look); store(); menu(); deal(setupCoins()); resize(); }
-$('setup').addEventListener('change', e => { const k = e.target.name, v = e.target.value; if (k === 'with') save.mode = v === 'solo' ? 'solo' : save.way; else if (k === 'way') save.mode = save.way = v; else if (k === 'many') save.many = +v; else if (k === 'rival') save.rival = +v; else return; redo(k); });
+$('setup').addEventListener('change', e => { const k = e.target.name, v = e.target.value, was = save.mode; if (k === 'with') save.mode = v === 'solo' ? 'solo' : save.way; else if (k === 'way') save.mode = save.way = v; else if (k === 'many') save.many = +v; else if (k === 'rival') save.rival = +v; else return; if (duo() && was !== 'duo') fresh(); redo(k); });
 function flip(d) { const n = P.BOOKS.length; look = P.BOOKS[(P.BOOKS.findIndex(b => b.id === look) + d + n) % n].id; if (save.own.includes(look)) save.book = look; wake(); tone(900, .05, .05, 'triangle', 300); redo('book'); if (!quiet()) wob = { x: d * 6, z: 0, a: .5 }; }
 $('prev').onclick = () => flip(-1); $('next').onclick = () => flip(1);
 function stake(d) { const S = stakes(), at = S.findIndex(v => isFive(save) ? v[0] === 500 && v[1] === 1 : v[0] === save.coin && v[1] === save.n) + d; if (!S[at]) return; [save.coin, save.n] = S[at]; wake(); tone(d > 0 ? 4200 : 3400, .14, .06); redo('coin'); }
@@ -765,7 +766,7 @@ function pace(ms) {
   if (avg > 21 && now > 1) { pacer.was = avg; pacer.from = now; ren.setPixelRatio(Math.max(1, now - .4)); }
 }
 const inv = new URLSearchParams(location.search).get('room') || net.last(); if (inv) { history.replaceState(null, '', location.pathname); if (SERVER && /^\d{5}$/.test(inv)) { save.mode = save.way = 'net'; N.busy = true; net.join(inv); } } // 친구가 보낸 링크, 또는 새로고침 전 방
-/* ---------- 하루 용돈: 내 돈에 하루 한 번 500원(한 폰의 2~4번은 없음). 다음 날 다시 주고, 못 받은 날 몫은 없다. 반장 같은 상대 돈도 하루가 지나면 처음 돈으로 ---------- */
+/* ---------- 하루 용돈: 그날 처음 열 때 내 돈에 500원. 켜 둔 채 날이 넘어가면 다음에 열 때 주고, 못 받은 날 몫은 없다. 반장 같은 상대 돈도 하루가 지나면 처음 돈으로 ---------- */
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 let news = '', newsT = 0, ding = false;
 const jingle = () => { tone(4200, .12, .06); tone(5600, .22, .05, 'sine', 5600, .1); };
@@ -778,8 +779,7 @@ function showNews() { // 고르기 화면에서 몇 초 보여 준다. 소리는
   newsT = setTimeout(() => { news = ''; newsT = 0; if (mode === 'setup') menu(); }, 6000);
 }
 document.addEventListener('pointerdown', () => { if (ding && newsT) { ding = false; wake(); jingle(); } }, true);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) allowance(); }); setInterval(allowance, 60000); // 켜 둔 채 자정이 지나도
-paint(); toSetup(); requestAnimationFrame(frame);
+paint(); toSetup(); allowance(); requestAnimationFrame(frame); // 용돈은 그날 처음 열 때만
 Promise.all([...(document.fonts ? [document.fonts.load('700 40px "Gothic A1"', '파'), document.fonts.load('800 40px "Nanum Myeongjo"', '파'), document.fonts.load('40px "Nanum Pen Script"', '파'), ...kids.map(k => k.decode())].map(p => p.catch(() => {})) : [])]).then(() => { paint(); scrawl.material.map = tex(doodle()); scrawl.material.needsUpdate = true; deal(mode === 'setup' ? setupCoins() : coins); if (mode !== 'setup') chips(); resize(); }).catch(() => {});
 window.panchini = { state: () => ({ mode, who, look, own: save.own, wear: save.wear, wins: save.wins, took: [...took], turns, wallet: save.wallet, money: M.map(w => purse(w)), M: [...M], net: { on: N.on, seat: N.seat, here: [...N.here], code: N.code }, back: coins.filter(P.isBack).length, coins: coins.map(c => [c.p[0], c.p[2], P.isBack(c)]) }), screen: (x, z) => { const v = new T3.Vector3(x, topY, z).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } }; // 자동 시험용(읽기만)
 }
