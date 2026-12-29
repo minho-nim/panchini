@@ -431,7 +431,7 @@ function finish(d, why) { // d: 사람마다 오르내리는 돈(각자 폰에�
 }
 function againText() { const s = G.coin * G.n, none = poor(), low = solo() ? s > purse(0) || s > purse(1) : duo() ? ready().length < 2 : s > purse(0) || !!hwq[0], wait = isNet() && (N.offer || !peers().length); $('again').disabled = low || !!wait; $('again').hidden = low; $('back').className = low ? 'go' : ''; $('back').textContent = none ? HWGO() : low ? '판돈 다시 정하기' : '다시 고르기'; $('again').textContent = !wait ? '한 판 더' : N.offer ? '친구 대답 기다리는 중' : '친구가 없어요'; }
 const setupCoins = () => { const k = solo() ? 2 : Math.max(2, seatsOf().length); return P.layout(save.coin, capN(k) * k, P.rng(3)); }; // 고를 때 책 위에 미리 놓는 동전
-function toSetup() { token++; mode = 'setup'; for (const m of seats) m.userData.mood = 0; G = save; paint(); $('over').hidden = $('hud').hidden = true; $('setup').hidden = false; wob = null; swing = null; setBend(0); deal(setupCoins()); menu(); resize(); setTimeout(inbox); }
+function toSetup() { token++; mode = 'setup'; for (const m of seats) m.userData.mood = 0; G = save; paint(); $('over').hidden = $('hud').hidden = true; $('setup').hidden = false; wob = null; swing = null; setBend(0); deal(setupCoins()); menu(); resize(); setTimeout(inbox); allowance(); }
 
 /* ---------- 고르기 화면 ---------- */
 const OPT = { with: [['solo', '혼자'], ['pal', '친구랑']], way: [['duo', '한 폰으로 같이'], ['net', '각자 폰으로']], many: [[2, '2명'], [3, '3명'], [4, '4명']], rival: P.RIVALS.map((r, i) => [i, r.name]) };
@@ -451,6 +451,7 @@ function menu() {
   $('booktip').textContent = has ? b.tip : `${b.name}. ${b.tip}`; $('price').hidden = has; $('price').textContent = won(b.price);
   const k = broke(), hw = hwq.findIndex((q, w) => q && (duo() ? w < save.many : !w)), few = duo() && able().length < 2; $('bet').hidden = $('rules').hidden = solo() ? poor() : duo() ? few : purse(0) < 100 || !!hwq[0];
   if (k >= 0) $('booktip').textContent = solo() ? '돈이 다 떨어졌어요. 숙제를 해 주면 벌 수 있어요' : `${k ? nm(k) + ' ' : ''}돈이 다 떨어졌어요. 친구에게 숙제를 받으면 벌 수 있어요`; else if (hw >= 0) $('booktip').textContent = `${isNet() ? '' : nm(hw) + ' '}숙제가 남았어요` + (duo() && !few ? '. 판 중에 제 차례마다 한 문제씩 풀어요' : '');
+  if (news && !solo()) { $('booktip').textContent = news; showNews(); }
   $('fix').hidden = !solo() || !has || w < 10; $('fix').disabled = save.wallet < P.WEAR.fix; $('fix').textContent = `낡았다. 테이프 ${won(P.WEAR.fix)}`;
   $('rule').textContent = save.rule === 'sweep' ? '싹쓸이' : '따먹기'; $('open').textContent = save.open ? '책 펴고' : '책 덮고'; $('ruletip').textContent = tip || (save.rule === 'sweep' ? '다 뒤집은 사람이 전부 가져감' : '내가 뒤집은 건 내 것');
   if (isNet() && hwq[0]) { $('start').textContent = '숙제 마저 하기'; $('start').disabled = false; } else if (k >= 0) { const w8 = isNet() && N.req >= 0; $('start').textContent = w8 ? '숙제 기다리는 중' : HWGO(); $('start').disabled = w8; } else if (few) { $('start').textContent = hw >= 0 ? `${nm(hw)} 숙제 마저 하기` : '판돈을 줄여 봐요'; $('start').disabled = hw < 0; } else if (!solo() && !has) { $('start').textContent = '혼자 할 때 살 수 있어요'; $('start').disabled = true; } else if (isNet()) { const busy = peers().every(g => N.hwing[g]); $('start').disabled = !N.on || !peers().length || busy || !!N.offer || N.req >= 0; $('start').textContent = !N.on ? '방에 들어가면 시작해요' : !peers().length ? '친구를 기다리는 중' : N.req >= 0 ? '숙제 기다리는 중' : busy ? '친구가 숙제하는 중' : N.offer ? '친구 대답 기다리는 중' : `${s} 걸자고 하기`; }
@@ -763,6 +764,20 @@ function pace(ms) {
   if (avg > 21 && now > 1) { pacer.was = avg; pacer.from = now; ren.setPixelRatio(Math.max(1, now - .4)); }
 }
 const inv = new URLSearchParams(location.search).get('room') || net.last(); if (inv) { history.replaceState(null, '', location.pathname); if (SERVER && /^\d{5}$/.test(inv)) { save.mode = save.way = 'net'; N.busy = true; net.join(inv); } } // 친구가 보낸 링크, 또는 새로고침 전 방
+/* ---------- 하루 용돈: 친구랑 돈(나·2~4번 각자)에 하루 한 번 500원. 다음 날 다시 주고, 못 받은 날 몫은 없다 ---------- */
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+let news = '', newsT = 0, ding = false;
+const jingle = () => { tone(4200, .12, .06); tone(5600, .22, .05, 'sine', 5600, .1); };
+function allowance() {
+  if (save.day === today() || playing()) return; save.day = today(); for (const k of FW) save[k] += 500; store(); tell({ t: 'money', money: save.fw });
+  news = '엄마가 용돈 500원 줬어요'; ding = true; if (mode === 'setup') menu();
+}
+function showNews() { // 친구랑 화면에서 몇 초 보여 준다. 소리는 폰이 막으면 처음 누를 때 낸다
+  if (!news || solo() || newsT) return; $('booktip').textContent = news; if (ac && ac.state === 'running') { ding = false; jingle(); }
+  newsT = setTimeout(() => { news = ''; newsT = 0; if (mode === 'setup') menu(); }, 6000);
+}
+document.addEventListener('pointerdown', () => { if (ding && newsT) { ding = false; wake(); jingle(); } }, true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) allowance(); }); setInterval(allowance, 60000); // 켜 둔 채 자정이 지나도
 paint(); toSetup(); requestAnimationFrame(frame);
 Promise.all([...(document.fonts ? [document.fonts.load('700 40px "Gothic A1"', '파'), document.fonts.load('800 40px "Nanum Myeongjo"', '파'), document.fonts.load('40px "Nanum Pen Script"', '파'), ...kids.map(k => k.decode())].map(p => p.catch(() => {})) : [])]).then(() => { paint(); scrawl.material.map = tex(doodle()); scrawl.material.needsUpdate = true; deal(mode === 'setup' ? setupCoins() : coins); if (mode !== 'setup') chips(); resize(); }).catch(() => {});
 window.panchini = { state: () => ({ mode, who, look, own: save.own, wear: save.wear, wins: save.wins, took: [...took], turns, wallet: save.wallet, money: M.map(w => purse(w)), M: [...M], net: { on: N.on, seat: N.seat, here: [...N.here], code: N.code }, back: coins.filter(P.isBack).length, coins: coins.map(c => [c.p[0], c.p[2], P.isBack(c)]) }), screen: (x, z) => { const v = new T3.Vector3(x, topY, z).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } }; // 자동 시험용(읽기만)
