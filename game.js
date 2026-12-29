@@ -32,7 +32,8 @@ const ga = w => { const n = nm(w), c = (n.charCodeAt(n.length - 1) - 0xac00) % 2
 const seatsOf = () => solo() ? [0, 1] : duo() ? [0, 1, 2, 3].slice(0, save.many) : [0, 1, 2, 3].filter(w => !w || (N.here[gl(w)] && N.known[gl(w)])); // 지금 함께 있는 사람
 const hwq = []; // 사람마다 받아 둔 숙제(한 폰은 1~4번, 각자 폰은 나만)
 const able = () => seatsOf().filter(w => !hwq[w] && purse(w) >= 100); // 한 폰: 판에 들어올 수 있는 사람
-const capN = k => k > 2 ? Math.min(save.n, 2) : save.n; // 셋 이상이면 한 사람에 동전 두 개까지
+const isFive = c => c.coin === 100 && c.n === 5 && c.rule === 'take'; // 따먹기 500원 판돈을 100원 다섯 개로
+const capN = k => k > 2 && !isFive(save) ? Math.min(save.n, 2) : save.n; // 셋 이상이면 한 사람에 동전 두 개까지(따먹기 100원 다섯 개는 그대로)
 const ready = () => { const a = able(), s = save.coin * capN(a.length); return a.filter(w => purse(w) >= s); };
 const broke = () => solo() ? (purse(0) < 100 ? 0 : -1) : duo() ? seatsOf().find(w => purse(w) < 100 && !hwq[w]) ?? -1 : purse(0) < 100 && !hwq[0] ? 0 : -1, poor = () => broke() >= 0; // 숙제를 받아야 하는 사람
 const HWGO = () => solo() ? `${foeShort()} 숙제 해 주기` : duo() && broke() ? `${nm(broke())} 숙제 받기` : '숙제 받기';
@@ -358,7 +359,7 @@ function hud() {
 }
 function newMatch(s) { // s: 방 대결에서 약속한 값(cfg, seed, first, ppl). first·ppl은 방 자리 번호
   M = s ? s.ppl.map(lw).sort((a, b) => a - b) : solo() ? [0, 1] : ready(); out = new Set();
-  G = s ? s.cfg : M.length > 2 && save.n > 2 ? Object.assign(Object.create(save), { n: 2 }) : save; token++; wake(); $('setup').hidden = $('over').hidden = true; $('hud').hidden = false; $('hud').classList.remove('end'); talk(''); for (const m of seats) m.userData.mood = 0; mode = 'wait'; took = [0, 0, 0, 0]; turns = 0; swing = null; paint(); hands[1].rotation.y = duo() ? 0 : Math.PI;
+  G = s ? s.cfg : M.length > 2 && save.n > 2 && !isFive(save) ? Object.assign(Object.create(save), { n: 2 }) : save; token++; wake(); $('setup').hidden = $('over').hidden = true; $('hud').hidden = false; $('hud').classList.remove('end'); talk(''); for (const m of seats) m.userData.mood = 0; mode = 'wait'; took = [0, 0, 0, 0]; turns = 0; swing = null; paint(); hands[1].rotation.y = duo() ? 0 : Math.PI;
   if (s) who = lw(s.first); else if (solo()) { who = first; first = 1 - first; } else { who = M[first % M.length]; first++; } // 첫 차례는 판마다 다음 사람
   deal(P.layout(G.coin, G.n * M.length, s ? P.rng(s.seed) : rand)); setBend(0); $('last').hidden = true; seating(); resize(); begin();
 }
@@ -440,11 +441,11 @@ const stakeLim = () => solo() ? Math.min(purse(0), purse(1)) : duo() ? Math.min(
 const stakes = () => { const k = crowd(), lim = stakeLim(); return STAKE.filter((v, i) => !i || (!(k > 2 && v[1] > 2) && v[0] * v[1] <= lim)); }; // 지금 고를 수 있는 판돈
 function menu() {
   let tip = ''; if (solo()) { save.rw = save.rw.map((v, i) => v < 100 ? P.RIVALS[i].purse : v); } // 다 털린 상대는 돈을 채워 온다
-  const S = stakes(); if (!S.some(v => v[0] === save.coin && v[1] === save.n)) [save.coin, save.n] = S.filter(v => v[0] * v[1] <= save.coin * save.n).at(-1) || S[0]; store(); const s = won(save.coin * save.n);
+  const S = stakes(); if (isFive(save) && !S.some(v => v[0] === 500 && v[1] === 1) || save.n === 5 && !isFive(save)) [save.coin, save.n] = [500, 1]; if (!isFive(save) && !S.some(v => v[0] === save.coin && v[1] === save.n)) [save.coin, save.n] = S.filter(v => v[0] * v[1] <= save.coin * save.n).at(-1) || S[0]; store(); const s = won(save.coin * save.n);
   $('walletk').textContent = duo() ? '나 ' : '내 돈 '; $('wallet').textContent = won(purse(0)) + (duo() ? seatsOf().slice(1).map(w => `, ${nm(w)} ${won(purse(w))}`).join('') : '');
   for (const k in OPT) for (const i of document.querySelectorAll(`[name=${k}]`)) { i.checked = i.value === String(k === 'with' ? (solo() ? 'solo' : 'pal') : save[k]); if (k === 'rival') i.nextElementSibling.lastElementChild.textContent = won(save.rw[i.value]); }
   hwAsk(); $('f-rival').hidden = !solo(); $('f-way').hidden = solo(); $('f-many').hidden = !duo(); $('f-room').hidden = !isNet(); roomView(); seating(); $('setup').classList.toggle('pal', !solo());
-  const at = S.findIndex(v => v[0] === save.coin && v[1] === save.n); $('less').disabled = at < 1; $('more').disabled = at >= S.length - 1;
+  const at = S.findIndex(v => isFive(save) ? v[0] === 500 && v[1] === 1 : v[0] === save.coin && v[1] === save.n); $('coins').hidden = save.rule !== 'take' || save.coin * save.n !== 500; $('coins').textContent = isFive(save) ? '100원 5개' : '500원 1개'; $('less').disabled = at < 1; $('more').disabled = at >= S.length - 1;
   $('stake').textContent = s; $('stack').innerHTML = `<i style="background-image:url(${coinPic(save.coin, false)})"></i>`.repeat(save.n);
   const b = P.BOOKS.find(k => k.id === look), has = save.own.includes(look), w = Math.round((save.wear[look] || 0) * 100);
   $('booktip').textContent = has ? b.tip : `${b.name}. ${b.tip}`; $('price').hidden = has; $('price').textContent = won(b.price);
@@ -465,8 +466,9 @@ function redo(k) { if (k === 'book' || k === 'open') setBook(look); store(); men
 $('setup').addEventListener('change', e => { const k = e.target.name, v = e.target.value; if (k === 'with') save.mode = v === 'solo' ? 'solo' : save.way; else if (k === 'way') save.mode = save.way = v; else if (k === 'many') save.many = +v; else if (k === 'rival') save.rival = +v; else return; redo(k); });
 function flip(d) { const n = P.BOOKS.length; look = P.BOOKS[(P.BOOKS.findIndex(b => b.id === look) + d + n) % n].id; if (save.own.includes(look)) save.book = look; wake(); tone(900, .05, .05, 'triangle', 300); redo('book'); if (!quiet()) wob = { x: d * 6, z: 0, a: .5 }; }
 $('prev').onclick = () => flip(-1); $('next').onclick = () => flip(1);
-function stake(d) { const S = stakes(), at = S.findIndex(v => v[0] === save.coin && v[1] === save.n) + d; if (!S[at]) return; [save.coin, save.n] = S[at]; wake(); tone(d > 0 ? 4200 : 3400, .14, .06); redo('coin'); }
+function stake(d) { const S = stakes(), at = S.findIndex(v => isFive(save) ? v[0] === 500 && v[1] === 1 : v[0] === save.coin && v[1] === save.n) + d; if (!S[at]) return; [save.coin, save.n] = S[at]; wake(); tone(d > 0 ? 4200 : 3400, .14, .06); redo('coin'); }
 $('less').onclick = () => stake(-1); $('more').onclick = () => stake(1);
+$('coins').onclick = () => { if (save.rule !== 'take' || save.coin * save.n !== 500) return; [save.coin, save.n] = isFive(save) ? [500, 1] : [100, 5]; wake(); tone(3800, .1, .05); redo('coin'); }; // 500원 판돈을 100원 다섯 개로 걸지 500원 한 개로 걸지 고른다
 $('rule').onclick = () => { save.rule = save.rule === 'sweep' ? 'take' : 'sweep'; redo('rule'); }; $('open').onclick = () => { save.open = 1 - save.open; redo('open'); };
 $('start').onclick = () => {
   if (isNet() && hwq[0]) return doHw(0); if (poor()) return openHomework(); if (duo() && able().length < 2) { const w = hwq.findIndex((q, k) => q && k < save.many); if (w >= 0) doHw(w); return; }
@@ -609,7 +611,7 @@ function answer(g, yes) { const o = N.offer; if (!o || !o.wait.includes(g)) retu
 function go() { // 콜한 사람과 시작한다. 셋 이상이면 한 사람에 동전 두 개까지
   const o = N.offer; clearTimeout(N.offerT); N.offer = null; if (!o || playing()) return; const ppl = [N.seat, ...o.yes].sort((a, b) => a - b);
   if (ppl.length < 2) return say('친구가 이번엔 안 하겠대요. 판돈을 바꿔 봐요');
-  const cfg = { ...o.cfg, n: ppl.length > 2 ? Math.min(o.cfg.n, 2) : o.cfg.n }, s = { seed: rand() * 2 ** 31 | 0, first: ppl[rand() * ppl.length | 0], mid: 1 + (rand() * 2 ** 31 | 0), ppl, cfg };
+  const cfg = { ...o.cfg, n: ppl.length > 2 && !isFive(o.cfg) ? Math.min(o.cfg.n, 2) : o.cfg.n }, s = { seed: rand() * 2 ** 31 | 0, first: ppl[rand() * ppl.length | 0], mid: 1 + (rand() * 2 ** 31 | 0), ppl, cfg };
   net.send({ t: 'start', ...s }); playNet(cfg, s);
 }
 function playNet(c, s) { N.mid = s.mid; N.last = N.queue = N.play = N.offer = null; N.tip = ''; newMatch({ cfg: { ...c, wear: { [c.book]: c.wear } }, seed: s.seed, first: s.first, ppl: s.ppl }); }
@@ -623,10 +625,10 @@ function gone(g) { // g 자리 친구가 방에서 나갔다
 }
 // 받은 값은 모두 검사하고, 글자는 화면에 그대로 넣지 않는다
 const num = (v, a, b) => typeof v === 'number' && v >= a && v <= b, okMoney = v => Number.isInteger(v) && num(v, 0, 1e9), seat = v => Number.isInteger(v) && num(v, 0, 3);
-const okCfg = c => c && P.BOOKS.some(b => b.id === c.book) && [0, 1].includes(c.open) && ['sweep', 'take'].includes(c.rule) && [100, 500].includes(c.coin) && [1, 2, 3].includes(c.n) && num(c.wear, 0, 1);
+const okCfg = c => c && P.BOOKS.some(b => b.id === c.book) && [0, 1].includes(c.open) && ['sweep', 'take'].includes(c.rule) && [100, 500].includes(c.coin) && ([1, 2, 3].includes(c.n) || isFive(c)) && num(c.wear, 0, 1);
 const okAim = m => num(m.x, -30, 30) && num(m.z, -30, 30) && num(m.bend, -1, 1) && Object.keys(P.HANDS).includes(m.hand);
 const okShot = m => okAim(m) && num(m.power, 0, 1) && Number.isInteger(m.k) && Number.isInteger(m.seed) && Array.isArray(m.res) && m.res.every(r => Array.isArray(r) && r.length === 8 && r.every(v => num(v, -500, 500)));
-const okPpl = m => Array.isArray(m.ppl) && m.ppl.length >= 2 && m.ppl.length <= 4 && m.ppl.every(seat) && new Set(m.ppl).size === m.ppl.length && m.ppl.includes(m.from) && m.ppl.includes(m.first) && (m.ppl.length < 3 || m.cfg.n <= 2);
+const okPpl = m => Array.isArray(m.ppl) && m.ppl.length >= 2 && m.ppl.length <= 4 && m.ppl.every(seat) && new Set(m.ppl).size === m.ppl.length && m.ppl.includes(m.from) && m.ppl.includes(m.first) && (m.ppl.length < 3 || m.cfg.n <= 2 || isFive(m.cfg));
 const okHw = m => ['copy', 'math'].includes(m.kind) && Number.isInteger(m.lv) && !!P.HOMEWORK.math[m.lv], okOk = a => Array.isArray(a) && a.length === P.HOMEWORK.n && a.every(v => v === 0 || v === 1);
 function onNet(m) {
   const g = m.from, me = seat(g) && g !== N.seat; // me: 방의 다른 자리에서 온 쪽지
@@ -646,7 +648,7 @@ function onNet(m) {
   else if (m.t === 'offer' && (playing() || hwq[0] || N.req >= 0 || $('hw').open)) net.send({ t: 'no', to: g });
   else if (m.t === 'offer') {
     if (N.offer) { if (N.seat < g) return; clearTimeout(N.offerT); N.offer = null; } const c = m.cfg; if (!okCfg(c) || c.coin * c.n > save.fw) return net.send({ t: 'no', to: g }); // 두 사람이 함께 걸면 앞자리 것만
-    N.ask = { from: g, cfg: c, called: false }; const s = won(c.coin * c.n), name = P.BOOKS.find(b => b.id === c.book).name; $('askt').textContent = `${nm(lw(g))}: ${s} 걸래?`; $('askp').textContent = `${name} 책 ${c.open ? '펼쳐서' : '덮어서'}, ${c.rule === 'take' ? '따먹기' : '싹쓸이'}. 내 돈은 ${won(save.fw)}`; $('call').textContent = `콜! ${s}`; $('call').disabled = false; if (!$('ask').open) $('ask').showModal(); tone(880, .15, .1, 'triangle');
+    N.ask = { from: g, cfg: c, called: false }; const s = won(c.coin * c.n), name = P.BOOKS.find(b => b.id === c.book).name; $('askt').textContent = `${nm(lw(g))}: ${s} 걸래?`; $('askp').textContent = `${name} 책 ${c.open ? '펼쳐서' : '덮어서'}, ${c.rule === 'take' ? '따먹기' : '싹쓸이'}${isFive(c) ? ', 100원 5개' : ''}. 내 돈은 ${won(save.fw)}`; $('call').textContent = `콜! ${s}`; $('call').disabled = false; if (!$('ask').open) $('ask').showModal(); tone(880, .15, .1, 'triangle');
   }
   else if ((m.t === 'no' || m.t === 'call') && N.offer && !playing()) answer(g, m.t === 'call');
   else if (m.t === 'start' && N.ask && N.ask.from === g && okCfg(m.cfg) && Number.isInteger(m.seed) && Number.isInteger(m.mid) && okPpl(m)) { const a = N.ask; closeAsk(); const fair = m.cfg.book === a.cfg.book && m.cfg.coin === a.cfg.coin && m.cfg.n <= a.cfg.n; if (a.called && fair && m.ppl.includes(N.seat) && !playing()) playNet(m.cfg, m); else say(N.tip); }
